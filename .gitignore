@@ -1,0 +1,16 @@
+# Everything personal stays on this PC: settings, recordings, trained voices, the engine.
+/data/
+/engine/
+/Murmur Library/
+__pycache__/
+*.pyc
+# Never commit audio, models or bundles by accident
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.pth
+*.ckpt
+*.zip
+*.7z
+.claude/
