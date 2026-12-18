@@ -244,7 +244,7 @@ fieldset { border: 0; padding: 0; width: 100%; min-width: 0; } .cards { display:
 .me { grid-column: span 2; grid-row: span 2; flex-direction: column !important; justify-content: space-between; gap: 22px !important; }
 .me > div { display: grid; gap: 12px; } .story > div { gap: 16px; }
 .about .label:not(h2) { font: 700 14px/1 var(--ui); letter-spacing: .13em; text-transform: uppercase; color: color-mix(in srgb, var(--text) 62%, var(--soft)); }      /* the small labels above the big headlines */
-.about > .tile > h2:not(.label) { font: 600 calc(19px * var(--scale))/1.2 var(--ui); letter-spacing: -.01em; }      /* tile titles */
+
 .me h2 { font: 600 calc(38px * var(--scale))/1.05 var(--show); letter-spacing: -.035em; } .me p:not(.label) { font-size: 17px !important; line-height: 1.6 !important; max-width: 34ch; color: var(--soft); } .me p em { font-style: normal; color: var(--text); }
 .avatar { width: 112px; height: 112px; border-radius: 34px; corner-shape: squircle; object-fit: cover; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 12px 30px rgb(0 0 0 / .25); }
 @supports (corner-shape: squircle) { .avatar { border-radius: 40%; } }
@@ -299,3 +299,13 @@ dialog.bad .main { background: var(--danger); color: #fff; } dialog.bad h2 { col
 .warn:hover:not(:disabled) { background: var(--danger); color: #fff; } .warn:active:not(:disabled) { transform: scale(.96); } .warn:disabled { color: var(--on-off); background: var(--off); box-shadow: none; }
 @media (max-width: 1000px) { .danger { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .acts { grid-template-columns: 1fr; } }
+
+/* one title style for every tile, on every page */
+.tile h2:not(.story h2, .me h2, .begin h2), .tile .label:is(h2, label, p):not(.about .label, .count) {
+  font: 650 calc(19px * var(--scale))/1.25 var(--ui) !important; letter-spacing: -.012em !important; color: var(--text) !important; text-transform: none !important; }
+.danger h2 { color: var(--danger-text) !important; } .danger h2 svg { width: 19px; height: 19px; }
+[data-font="editorial"] .tile h2:not(.story h2, .me h2, .begin h2) { font-family: var(--show) !important; }
+/* App icon: the title sits top-left like every other tile */
+.settings .marks { display: grid !important; grid-template-columns: auto 1fr; align-items: center; column-gap: 34px; row-gap: 20px; padding: 24px 28px 28px !important; }
+.marks > div:last-child { display: contents !important; } .marks h2 { grid-column: 1 / -1; grid-row: 1; } .marks .show { grid-row: 2; } .marks .options { grid-row: 2; }
+@media (max-width: 1000px) { .settings .marks { grid-template-columns: 1fr; } .marks .options { grid-row: 3; } .marks .show { justify-self: start; } }
