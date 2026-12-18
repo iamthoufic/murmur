@@ -279,11 +279,13 @@ dialog.bad .main { background: var(--danger); color: #fff; } dialog.bad h2 { col
 }
 
 /* ---------- Danger zone ---------- */
-.danger { grid-column: 1 / -1; display: grid !important; grid-template-columns: minmax(220px, 1fr) 3fr; gap: 24px !important; align-items: start; box-shadow: var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--danger) 28%, transparent); }
-.danger h2 { display: flex; align-items: center; gap: 9px; color: var(--danger-text); } .danger h2 svg { color: var(--danger); }
+.danger { grid-column: 1 / -1; display: grid !important; grid-template-columns: minmax(220px, 1fr) 3fr; gap: 24px !important; align-items: start; background: color-mix(in srgb, var(--danger) 9%, var(--tile)); box-shadow: var(--edge), inset 0 0 0 1px color-mix(in srgb, var(--danger) 40%, transparent); }
+.danger h2 { display: flex; align-items: center; gap: 10px; color: var(--danger-text); font-size: calc(21px * var(--scale)); font-weight: 700; letter-spacing: -.02em; } .danger h2 svg { color: var(--danger); width: 21px; height: 21px; stroke-width: 2.2; }
+.danger .lead > .note:not(#dangerSays) { color: color-mix(in srgb, var(--danger-text) 45%, var(--text)); }
 .danger .lead { display: grid; gap: 10px; } #dangerSays:not(.bad) { color: var(--text); }
 .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.act { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 20px; background: var(--raised); } .act b { font-weight: 550; font-size: 16px; } .act .note { flex: 1; font-size: 14.5px; }
+.act { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 20px; background: color-mix(in srgb, var(--danger) 8%, var(--raised)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 14%, transparent); }
+[data-theme="light"] .act { background: color-mix(in srgb, var(--danger) 4%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 16%, transparent), 0 1px 2px rgb(120 30 20 / .05); } .act b { font-weight: 550; font-size: 16px; } .act .note { flex: 1; font-size: 14.5px; }
 .warn { align-self: flex-start; height: 42px; padding: 0 18px; border-radius: 14px; font-size: 14.5px; font-weight: 600; color: var(--danger-text); background: color-mix(in srgb, var(--danger) 12%, var(--tile)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 35%, transparent); transition: background-color .2s, color .2s, transform .15s; }
 .warn:hover:not(:disabled) { background: var(--danger); color: #fff; } .warn:active:not(:disabled) { transform: scale(.96); } .warn:disabled { color: var(--on-off); background: var(--off); box-shadow: none; }
 @media (max-width: 1000px) { .danger { grid-template-columns: 1fr; } }
