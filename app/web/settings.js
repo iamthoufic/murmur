@@ -10,7 +10,7 @@ $("fonts").onchange = e => morph("font", async () => {
 
 $("marks").innerHTML = Object.entries(MARKS).map(([id, name]) => `<label><input type="radio" name="mark" value="${id}" ${root.dataset.mark === id ? "checked" : ""}><span class="logo" data-mark="${id}"></span>${name}</label>`).join("");
 $("marks").onchange = e => { keep("mark", root.dataset.mark = e.target.value); $("favicon").href = `/icons/tab-${e.target.value}.png`; ease(document.querySelector(".show .logo"), { opacity: [.3, 1] }, 380); };
-for (const el of document.querySelectorAll(".logo")) { const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); el.prepend(c); }      // the globe behind the head, painted in orb.js
+for (const el of document.querySelectorAll(".logo:not(:has(canvas))")) { const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); el.prepend(c); }      // the globe behind the head, painted in orb.js
 
 const system = matchMedia("(prefers-color-scheme: dark)"), chosen = () => { try { return localStorage.getItem("theme") || "system"; } catch { return "system"; } };
 $("themes").innerHTML = [["light", "Light"], ["dark", "Dark"], ["system", "Match Windows"]].map(([id, name]) => `<label><input type="radio" name="theme" value="${id}" ${chosen() === id ? "checked" : ""}><span class="peek ${id}"><i></i><i></i><i></i></span>${name}</label>`).join("");

@@ -11,7 +11,7 @@
 <body>
 <header>
   <a class="brand" href="#/speak" aria-label="Murmur"><span class="logo"></span><h1>Murmur</h1></a>
-  <nav aria-label="Pages"><a href="#/speak">Speak</a><a href="#/voice">My voice</a><a href="#/settings">Settings</a></nav>
+  <nav aria-label="Pages"><a href="#/speak">Speak</a><a href="#/voice">My voice</a><a href="#/settings">Settings</a><a href="#/about">About</a></nav>
   <div class="status" id="status" data-state="starting" role="status"><i></i><span>Connecting</span></div>
 </header>
 
@@ -132,7 +132,48 @@
     <label class="tick"><input type="checkbox" id="keep"><i></i><span>Save every take without asking</span></label>
     <div class="row"><button class="chip" id="openAudio">Show saved audio</button></div></section>
   <section class="tile"><h2>Names it gets wrong</h2><label for="sayAs" class="note">One per line: the name, an equals sign, then how it sounds.</label><textarea id="sayAs" rows="4" spellcheck="false" placeholder="Siobhan = Shivawn"></textarea></section>
-  <section class="tile privacy"><h2>Your data stays yours</h2><p class="note">Murmur has no accounts, no servers and no tracking, and nothing is sent to the people who made it. Speaking happens on this PC. Training happens in Colab on your own Google account, so your recordings go there and nowhere else. The only download is the voice engine, from Hugging Face.</p></section>
+</main>
+
+<main class="view about" id="about" hidden>
+  <section class="tile story">
+    <span class="logo big"></span>
+    <div>
+      <p class="label">About Murmur</p>
+      <h2>Your voice, reading anything you write.</h2>
+      <p>Murmur makes a copy of your voice from a few minutes of you reading aloud. Then you type, and it speaks in your voice: a message, a story, an announcement, a whole script.</p>
+      <p>It's free, and it runs on your own computer. No accounts, no subscriptions, nobody in between.</p>
+    </div>
+  </section>
+
+  <section class="tile how">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Read</b><span>Sixty short lines in five moods. A quiet room and any microphone will do.</span></li>
+      <li><b>Train</b><span>Free on Google Colab, on your own account. You press Run all once.</span></li>
+      <li><b>Speak</b><span>Your voice comes back to this PC and reads whatever you give it.</span></li>
+    </ol>
+  </section>
+
+  <section class="tile yours">
+    <h2>Your data stays yours</h2>
+    <p class="note">Murmur has no servers and no tracking, and nothing is sent to the people who made it. Speaking happens on this PC. Training happens in Colab on your own Google account, so your recordings go there and nowhere else. The only download is the voice engine, from Hugging Face.</p>
+  </section>
+
+  <section class="tile me">
+    <span class="face" aria-hidden="true">T</span>
+    <div>
+      <p class="label">Made by</p>
+      <h2>Thoufic</h2>
+      <p>Hi, I'm Thoufic. I like building things that make big ideas feel small and friendly, like Qubit Quest, a game that teaches quantum computing.</p>
+      <p>Murmur began with a simple wish: to hear my own voice read things I never recorded. I built it with Claude, and I'm sharing it so you can do the same, with your voice staying yours.</p>
+      <div class="row"><a class="chip" href="https://github.com/iamthoufic" target="_blank" rel="noopener">GitHub</a></div>
+    </div>
+  </section>
+
+  <section class="tile credits">
+    <h2>Built with</h2>
+    <p class="note">GPT-SoVITS for the voice (MIT licence). Google Colab for training. Geist, Manrope, Newsreader and JetBrains Mono for type (SIL Open Font License). Please only copy a voice that is yours, or that you have clear permission to use.</p>
+  </section>
 </main>
 
 <dialog id="ask"><form method="dialog"><h2></h2><p class="note"></p><div class="row"><button class="chip" value="">Cancel</button><button class="main" value="yes"></button></div></form></dialog>

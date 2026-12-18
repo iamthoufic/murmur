@@ -5,7 +5,7 @@ const HELP = {
 };
 const STATUS = { ready: "Ready", starting: "Loading voice", missing: "Engine not installed", offline: "Not running", error: "Engine stopped", novoice: "No voice yet" };
 let shown = "", timer = 0;
-var view = () => ["voice", "settings"].includes(location.hash.slice(2)) ? location.hash.slice(2) : "speak";
+var view = () => ["voice", "settings", "about"].includes(location.hash.slice(2)) ? location.hash.slice(2) : "speak";
 
 function go() {
   const now = view();
@@ -15,7 +15,7 @@ function go() {
   }
   for (const a of document.querySelectorAll("nav a")) if (a.hash === "#/" + now) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   if (now !== "voice") { closeMicIfOpen(); clipPlayer.pause(); orb.wish = null; if (S.voices.length) starting = false; } else audio.pause();
-  if (now !== "settings") $(now === "voice" ? "globe2" : "globe").append($("orb"));          // one globe, shared by both pages
+  if (now === "speak" || now === "voice") $(now === "voice" ? "globe2" : "globe").append($("orb"));          // one globe, shared by both pages
   scrollTo(0, 0); if (shown) draw(); if (now === "speak") { drawWave(); placeCaret(); if (IDS.length) wasReady = false; } else if (now === "voice") wasReady && showLine();
 }
 function drawSpeak() {

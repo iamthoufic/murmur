@@ -47,7 +47,7 @@ void main(){
 const press = () => view() === "voice" ? record() : current && toggle();
 // The Globe icon is a small window into the real globe. The canvas sits still; only the colours move.
 function paintLogos(canvas) {
-  if (root.dataset.mark !== "globe" && view() !== "settings") return;
+  if (root.dataset.mark !== "globe" && !["settings", "about"].includes(view())) return;
   for (const c of document.querySelectorAll(".logo > canvas")) {
     const size = Math.round(c.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!size) continue;      // only those on screen
     if (c.width !== size) c.width = c.height = size;
