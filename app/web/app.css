@@ -3,6 +3,7 @@
 @font-face { font-family: Newsreader; src: url(/fonts/Newsreader-Variable.ttf); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url(/fonts/JetBrainsMono-Regular.ttf); font-display: swap; }
 
+@property --badge { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --accent { syntax: "<color>"; inherits: true; initial-value: #e2733d; }
 :root {
   --bg: #e9ecec; --tile: #ffffff; --raised: #e2e7e7; --line: #d0d7d7; --text: #101415; --soft: #566061; --off: #c6cfcf; --on-off: #455051;
@@ -244,13 +245,21 @@ a.tile { color: inherit; text-decoration: none; position: relative; transition: 
 .badge { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; margin-bottom: auto; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .08); } .badge svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
 .social b, .coffee b, .claude b { font-weight: 500; font-size: 15.5px; } .sub { font-size: 13.5px; color: var(--soft); overflow-wrap: anywhere; }
 .ext { position: absolute; top: 18px; right: 18px; width: 16px; height: 16px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: translate .25s, stroke .25s; } a.tile:hover .ext { translate: 2px -2px; stroke: var(--text); }
-/* each mark in its own brand colours; GitHub and X flip with the theme like they do on their own sites */
-.s-github .badge, .s-x .badge { background: #0f1214; color: #fff; } [data-theme="dark"] :is(.s-github, .s-x) .badge { background: #fff; color: #0f1214; }
-.s-linkedin .badge { background: #0a66c2; color: #fff; } .s-linkedin .badge svg { width: 22px; height: 22px; }
-.s-youtube .badge { background: #fff; color: #ff0033; } .s-youtube .badge svg { width: 28px; height: 28px; }
 .coffee, .claude { grid-column: span 2; flex-direction: row !important; align-items: center; gap: 16px !important; padding: 20px 52px 20px 22px !important; } .coffee .badge, .claude .badge { margin: 0; flex: none; } .coffee > div, .claude > div { display: grid; gap: 3px; }
-.coffee .badge { background: #ffdd00; color: #0d0c22; } .claude .badge { background: #f4f0e8; color: #d97757; }
-[data-theme="dark"] :is(.s-youtube, .claude) .badge { box-shadow: none; }
+/* marks sit quietly in the theme; hovering a tile reveals the brand's real colours */
+.badge { --badge: var(--bg); background: var(--badge); color: var(--text); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgb(255 255 255 / .05); transition: background-color .3s, color .3s, box-shadow .3s; }
+.badge .fill { fill: currentColor; transition: fill .3s; } .badge .cut { fill: var(--badge); transition: fill .3s; }
+.s-github:hover .badge, .s-x:hover .badge { --badge: #0f1214; color: #fff; } [data-theme="dark"] :is(.s-github, .s-x):hover .badge { --badge: #fff; color: #0f1214; }
+.s-linkedin:hover .badge { --badge: #fff; } .s-linkedin:hover .fill { fill: #0a66c2; } .s-linkedin:hover .cut { fill: #fff; } .s-linkedin .badge svg { width: 26px; height: 26px; }
+.s-youtube:hover .badge { --badge: #fff; } .s-youtube:hover .fill { fill: #ff0033; } .s-youtube:hover .cut { fill: #fff; } .s-youtube .badge svg { width: 28px; height: 28px; }
+.coffee:hover .badge { --badge: #ffdd00; color: #0d0c22; } .claude:hover .badge { --badge: #f4f0e8; color: #d97757; }
+a.tile:hover .badge { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08), 0 4px 14px rgb(0 0 0 / .18); }
+@media (hover: none) {      /* phones can't hover: show the real colours from the start */
+  .s-github .badge, .s-x .badge { --badge: #0f1214; color: #fff; } [data-theme="dark"] :is(.s-github, .s-x) .badge { --badge: #fff; color: #0f1214; }
+  .s-linkedin .badge { --badge: #fff; } .s-linkedin .fill { fill: #0a66c2; } .s-linkedin .cut { fill: #fff; } .s-linkedin .badge svg { width: 26px; height: 26px; }
+  .s-youtube .badge { --badge: #fff; } .s-youtube .fill { fill: #ff0033; } .s-youtube .cut { fill: #fff; } .s-youtube .badge svg { width: 28px; height: 28px; }
+  .coffee .badge { --badge: #ffdd00; color: #0d0c22; } .claude .badge { --badge: #f4f0e8; color: #d97757; }
+}
 .credits { grid-column: span 6; padding: 18px 28px !important; } .credits b { font-weight: 500; color: var(--text); margin-right: 4px; }
 dialog { margin: auto; border: 0; border-radius: 28px; padding: 26px; background: var(--tile); color: var(--text); width: min(420px, calc(100vw - 32px)); box-shadow: 0 30px 80px rgb(0 0 0 / .35); } dialog::backdrop { background: rgb(0 0 0 / .45); } dialog .note { margin: 8px 0 22px; } dialog .row { justify-content: flex-end; }
 
