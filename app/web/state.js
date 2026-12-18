@@ -10,14 +10,32 @@ var view = () => ["voice", "settings", "about"].includes(location.hash.slice(2))
 function go() {
   const now = view();
   for (const el of document.querySelectorAll(".view")) {
-    const on = el.id === now; if (on && el.hidden) ease(el, { opacity: [0, 1], translate: ["0 8px", "0 0"] }, 320);
+    const on = el.id === now; if (on && el.hidden) ease(el, { opacity: [0, 1], translate: ["0 4px", "0 0"] }, 200);
     el.hidden = !on;
   }
   for (const a of document.querySelectorAll("nav a")) if (a.hash === "#/" + now) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  pill();
   if (now !== "voice") { closeMicIfOpen(); clipPlayer.pause(); orb.wish = null; if (S.voices.length) starting = false; } else audio.pause();
   if (now === "speak" || now === "voice") $(now === "voice" ? "globe2" : "globe").append($("orb"));          // one globe, shared by both pages
   scrollTo(0, 0); if (shown) draw(); if (now === "speak") { drawWave(); placeCaret(); if (IDS.length) wasReady = false; } else if (now === "voice") wasReady && showLine();
 }
+function pill(still) {                                       // move the highlight under the current page
+  const a = document.querySelector("nav a[aria-current]"), p = document.querySelector("nav .pill");
+  if (!a || !p) return;
+  p.classList.toggle("fresh", !!still || !p.style.width);
+  p.style.translate = a.offsetLeft + "px 0"; p.style.width = a.offsetWidth + "px";
+}
+addEventListener("resize", () => pill(true)); document.fonts.ready.then(() => pill(true));
+new MutationObserver(() => pill(true)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-font"] });
+
+/* A new sentence never leaves its first word alone at the end of a line, and a paragraph never ends on one lonely word. */
+const glue = s => s.replace(/([.!?]) (\S+) /g, "$1 $2\u00a0").replace(/ (\S+)$/, "\u00a0$1");
+function tidy(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest("p, .note, .sub, .step > span, li span") && !n.parentElement.closest("input, textarea, .line, [contenteditable]") ? 1 : 2 });
+  for (let n; (n = walk.nextNode());) { const t = glue(n.data); if (t !== n.data) n.data = t; }
+}
+for (const id of ["about", "settings", "voice", "speak"]) { const el = $(id); tidy(el); new MutationObserver(() => tidy(el)).observe(el, { childList: true, subtree: true, characterData: true }); }
+
 function drawSpeak() {
   const v = S.voices.find(x => x.id === S.voice), E = S.engine, bad = !["ready", "starting", "novoice"].includes(E.state);
   if (E.state !== engine) {
