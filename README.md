@@ -67,8 +67,13 @@ Only copy a voice that is yours, or that you have clear permission to use. Open 
 | `app/server.py` | Serves the page to this PC only |
 | `app/library.py` | Voices, recordings and training files |
 | `app/engine.py` | Installs and runs the voice engine |
+| `app/cleanup.py` | The Danger zone: free space, remove the engine, start over |
 | `app/train.ipynb` | The Colab training |
 | `app/prompts.json` | The lines people read |
 | `app/web/` | The page |
 
 Built on [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) (MIT licence). The fonts are Geist, Manrope, Newsreader and JetBrains Mono, under the SIL Open Font License; the licences are in `app/web/fonts`.
+
+## Licence
+
+Murmur is released under the [MIT licence](LICENSE). The picture on the About page (`app/web/icons/me.jpg`) is the author's own NFT artwork and isn't covered by it: replace it if you publish your own copy.
