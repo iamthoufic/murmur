@@ -46,6 +46,16 @@ Generated audio is only saved when you press Save, unless you turn on automatic 
 
 Colab can't be started by another app, which is why you press Run all yourself. If it disconnects, press Run all again: with Google Drive, finished steps are kept.
 
+## Freeing space and starting over
+
+Settings ends with a **Danger zone**. Every button there asks twice, and none of them deletes your recordings, so you can always train again.
+
+- **Free up engine space** deletes the parts of the engine only training uses (speech recognition, vocal separation and training-only models). Training happens on Colab, so your PC doesn't need them. Murmur first sets them aside and has your voice say a word; only if that works are they deleted, otherwise everything is put back. Getting them back means downloading the engine again.
+- **Remove the voice engine** deletes the engine. Install it again from Settings to speak.
+- **Start over** deletes the engine, every trained voice, the files made for training and your saved audio. Recordings, uploads and settings stay.
+
+Murmur only deletes an engine it installed itself.
+
 ## Use it responsibly
 
 Only copy a voice that is yours, or that you have clear permission to use. Open voice files only from people you trust, because a trained voice can contain code that runs when it loads.

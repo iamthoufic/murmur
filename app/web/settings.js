@@ -29,8 +29,10 @@ $("themer").onclick = () => {                                // quick switch in 
 new MutationObserver(themer).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); themer();
 
 /* ---------- A question before anything is removed ---------- */
-function ask(title, text, yes) {
-  const d = $("ask"); d.querySelector("h2").textContent = title; d.querySelector("p").textContent = text; d.querySelector(".main").textContent = yes; d.returnValue = ""; d.showModal();
+function ask(title, text, yes, { bad = false, step = "" } = {}) {
+  const d = $("ask"); d.querySelector("h2").textContent = title; d.querySelector("p.note").textContent = text; d.querySelector(".main").textContent = yes;
+  d.querySelector(".count").textContent = step; d.classList.toggle("bad", bad); d.returnValue = ""; d.showModal();
+  if (bad) d.querySelector("button.chip").focus();             // a dangerous question starts on Cancel
   return new Promise(done => d.onclose = () => done(d.returnValue === "yes"));
 }
 
@@ -43,8 +45,8 @@ async function moveTo(where, label) {
   try { await post("library", { where, copy }); shown = ""; await refreshState(); } catch (e) { tell("path", e); }
 }
 const button = (label, run, main) => { const b = document.createElement("button"); b.className = main ? "main" : "chip"; b.textContent = label; b.onclick = run; return b; };
-const gb = n => (n / 1e9).toFixed(1) + " GB";
 
+const gb = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
 function drawEngine() {
   const E = S.engine, I = E.install, box = $("engineBox"), pct = Math.floor(I.fraction * 100);
   const name = { downloading: "Downloading", checking: "Checking the download", unpacking: "Unpacking" }[I.phase];
@@ -98,3 +100,39 @@ $("keep").onchange = e => post("settings", { keep: e.target.checked }).then(refr
 $("sayAs").onchange = e => post("settings", { say_as: Object.fromEntries(e.target.value.split("\n").filter(l => l.includes("=")).map(l => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()])) }).then(refreshState);
 $("openAudio").onclick = () => post("open", { what: "audio" }).catch(e => tell("path", e));
 $("newVoice").onclick = () => { starting = true; location.hash = "#/voice"; };
+
+/* ---------- Danger zone: every action asks twice ---------- */
+let sizes = null, cleaning = "";
+async function measure() { try { sizes = await post("danger/sizes"); } catch { sizes = null; } drawDanger(); }
+const DOING = { moving: "Setting the unused engine files aside", checking: "Checking your voice still speaks without them. This can take a minute", deleting: "Deleting the unused files",
+  removing: "Removing the voice engine", resetting: "Deleting trained voices and saved audio" };
+function drawDanger() {
+  const C = S.clean || {}, E = sizes?.engine, busy = !!C.phase, ours = E?.owned, has = S.voices.some(v => v.trained);
+  if (cleaning && !busy) measure();                              // a job just finished: the sizes changed
+  cleaning = C.phase || "";
+  $("dangerSays").textContent = busy ? DOING[C.phase] + "…" : C.error || C.done || "";
+  $("dangerSays").classList.toggle("bad", !busy && !!C.error); $("dangerSays").hidden = !$("dangerSays").textContent;
+  const set = (id, note, ok) => { $(id + "Note").textContent = note; $(id === "remove" ? "removeEngine" : id).disabled = busy || !ok; };
+  if (!sizes) { for (const id of ["slim", "remove", "reset"]) set(id, "Measuring…", false); return; }
+  set("slim", !E ? "Install the voice engine first." : !ours ? "Murmur didn't install this engine, so it leaves it alone." : !E.slim ? `Done. ${gb(E.lite?.freed || 0)} freed, and your voice sounds the same.`
+    : !has ? `Frees about ${gb(E.slim)}. Train a voice first, so Murmur can check it still speaks afterwards.`
+    : `Deletes about ${gb(E.slim)} that only training uses. Your voice sounds exactly the same. Undoing it means downloading the engine again.`, E && ours && E.slim && has);
+  set("remove", !E ? "The engine isn't installed." : !ours ? `Murmur didn't install the engine in ${E.path}, so it won't delete it.`
+    : `Deletes the engine (${gb(E.bytes)}). Your voices and recordings stay. To speak again, download it again (5.7 GB).`, E && ours);
+  const parts = [E && ours && `the engine (${gb(E.bytes)})`, sizes.models && `trained voices (${gb(sizes.models)})`, sizes.audio_files && `${sizes.audio_files} saved audio file${sizes.audio_files === 1 ? "" : "s"} (${gb(sizes.audio)})`].filter(Boolean);
+  set("reset", parts.length ? `Deletes ${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}. Keeps your recordings, so you can train again.` : "Nothing to delete yet.", parts.length > 0);
+}
+async function twice(first, second, job) {
+  if (!await ask(...first, { step: "Step 1 of 2" })) return;
+  if (!await ask(...second, { bad: true, step: "Step 2 of 2" })) return;
+  try { await post("danger", { do: job }); await refreshState(); } catch (e) { $("dangerSays").textContent = e.message; $("dangerSays").classList.add("bad"); $("dangerSays").hidden = false; }
+}
+$("slim").onclick = () => twice(
+  ["Free up engine space?", `Murmur deletes about ${gb(sizes.engine.slim)} of engine files that only training uses: speech recognition and vocal separation models, and training-only base models. Training happens on Colab, so this PC doesn't need them.`, "Continue"],
+  ["Delete these files?", "First Murmur sets them aside and has your voice say a word. Only if that works are they deleted; if not, everything is put back. To get them back later, you'd download the engine again (5.7 GB).", `Free up ${gb(sizes.engine.slim)}`], "slim");
+$("removeEngine").onclick = () => twice(
+  ["Remove the voice engine?", `This deletes ${gb(sizes.engine.bytes)} from ${sizes.engine.path}. Your voices, recordings and saved audio stay.`, "Continue"],
+  ["Delete the engine for good?", "Murmur can't speak until you download the engine again, a 5.7 GB download.", "Remove engine"], "remove");
+$("reset").onclick = () => twice(
+  ["Start over?", `${$("resetNote").textContent} Your settings stay too.`, "Continue"],
+  ["This can't be undone", "Trained voices and saved audio are deleted for good, including voice files Murmur saved to your Downloads folder. Voices opened from a file have no recordings, so they're removed too.", "Delete and start over"], "reset");

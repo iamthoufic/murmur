@@ -14,7 +14,7 @@ function go() {
     el.hidden = !on;
   }
   for (const a of document.querySelectorAll("nav a")) if (a.hash === "#/" + now) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  pill();
+  pill(); if (now === "settings") measure();
   if (now !== "voice") { closeMicIfOpen(); clipPlayer.pause(); orb.wish = null; if (S.voices.length) starting = false; } else audio.pause();
   if (now === "speak" || now === "voice") $(now === "voice" ? "globe2" : "globe").append($("orb"));          // one globe, shared by both pages
   scrollTo(0, 0); if (shown) draw(); if (now === "speak") { drawWave(); placeCaret(); if (IDS.length) wasReady = false; } else if (now === "voice") wasReady && showLine();
@@ -58,7 +58,7 @@ function draw() {
   $("status").title = $("status").textContent;
   drawSpeak();
   if (view() === "voice") drawVoice();
-  if (view() === "settings") { drawEngine(); drawSettings(); }
+  if (view() === "settings") { drawEngine(); drawSettings(); drawDanger(); }
 }
 async function refreshState() {
   clearTimeout(timer);

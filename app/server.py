@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import library
 from engine import Engine, EngineError, Installer, ffmpeg, find_engine, has_nvidia, to_mp3
+from cleanup import Cleaner
 from library import LibraryError
 from settings import APP, DATA, SETTINGS
 
@@ -61,6 +62,7 @@ def arrived(voice):
 
 
 INSTALLER = Installer(installed=load)
+CLEANER = Cleaner(ENGINE, load)
 
 
 def clean(text):
@@ -94,6 +96,7 @@ def state():
            "engine": {"state": ENGINE.state, "message": ENGINE.message, "installed": find_engine() is not None,
                       "nvidia": has_nvidia(), "install": INSTALLER.state(),
                       "where": ENGINE.where, "device": SETTINGS["device"]},
+           "clean": CLEANER.state(),
            "settings": {k: SETTINGS[k] for k in ("format", "keep", "say_as")}}
     drive, place = library.drive_folder(), SETTINGS["library"]
     out["library"] = {"path": place, "drive": bool(place and library.in_drive(place) is not None),
@@ -276,6 +279,12 @@ class Handler(BaseHTTPRequestHandler):
                 pairs = [(str(k).strip()[:60], str(v).strip()[:60]) for k, v in list(data["say_as"].items())[:200]]
                 change["say_as"] = {k: v for k, v in pairs if k and v}
             SETTINGS.change(**change)
+        elif parts == ["danger", "sizes"]:
+            return CLEANER.sizes()
+        elif parts == ["danger"] and data.get("do") in ("slim", "remove", "reset"):
+            if INSTALLER.phase:
+                raise EngineError("Stop the engine download first.")
+            CLEANER.start(data["do"])
         elif parts == ["engine", "install"]:
             INSTALLER.start()
         elif parts == ["engine", "stop"]:

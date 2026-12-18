@@ -252,6 +252,8 @@ class Installer:
                         time.sleep(2)
                 shutil.rmtree(target, ignore_errors=True)
                 self.archive().unlink()
+                (engine_home() / found.name / "murmur.json").write_text(        # marks it as Murmur's own, so it may be removed later
+                    json.dumps({"installed": time.strftime("%Y-%m-%d"), "package": PACKAGE.rsplit("/", 1)[-1]}), encoding="utf-8")
                 return
         shutil.rmtree(target, ignore_errors=True)
         raise EngineError("Windows couldn't unpack the engine. Install 7-Zip from 7-zip.org, then press Install again. The download is kept.")

@@ -135,6 +135,18 @@
     <label class="tick"><input type="checkbox" id="keep"><i></i><span>Save every take without asking</span></label>
     <div class="row"><button class="chip" id="openAudio">Show saved audio</button></div></section>
   <section class="tile"><h2>Names it gets wrong</h2><label for="sayAs" class="note">One per line: the name, an equals sign, then how it sounds.</label><textarea id="sayAs" rows="4" spellcheck="false" placeholder="Siobhan = Shivawn"></textarea></section>
+  <section class="tile danger" id="danger" aria-labelledby="dangerTitle">
+    <div class="lead">
+      <h2 id="dangerTitle"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.9v.1"/></svg>Danger zone</h2>
+      <p class="note">Free up space or begin again. Your recordings are never deleted here, so you can always train again.</p>
+      <p class="note" id="dangerSays" role="status"></p>
+    </div>
+    <div class="acts">
+      <div class="act"><b>Free up engine space</b><p class="note" id="slimNote"></p><button class="warn" id="slim">Free up space</button></div>
+      <div class="act"><b>Remove the voice engine</b><p class="note" id="removeNote"></p><button class="warn" id="removeEngine">Remove engine</button></div>
+      <div class="act"><b>Start over</b><p class="note" id="resetNote"></p><button class="warn" id="reset">Start over</button></div>
+    </div>
+  </section>
 </main>
 
 <main class="view about" id="about" hidden>
@@ -212,7 +224,7 @@
   </section>
 </main>
 
-<dialog id="ask"><form method="dialog"><h2></h2><p class="note"></p><div class="row"><button class="chip" value="">Cancel</button><button class="main" value="yes"></button></div></form></dialog>
+<dialog id="ask"><form method="dialog"><p class="label count"></p><h2></h2><p class="note"></p><div class="row"><button class="chip" value="">Cancel</button><button class="main" value="yes"></button></div></form></dialog>
 <audio id="audio"></audio>
 <script src="/speak.js"></script>
 <script src="/orb.js"></script>
