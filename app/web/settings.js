@@ -20,6 +20,13 @@ function setTheme(id, from) {
 }
 $("themes").onchange = e => { keep("theme", e.target.value); setTheme(e.target.value, e.target.closest("label")); };
 system.onchange = () => chosen() === "system" && setTheme("system");
+const themer = () => $("themer").setAttribute("aria-label", `Switch to ${root.dataset.theme === "dark" ? "light" : "dark"} theme`);
+$("themer").onclick = () => {                                // quick switch in the header; Settings keeps the full choice
+  const next = root.dataset.theme === "dark" ? "light" : "dark"; keep("theme", next);
+  const radio = document.querySelector(`[name=theme][value=${next}]`); if (radio) radio.checked = true;
+  setTheme(next, $("themer")); setTimeout(themer, 50);
+};
+new MutationObserver(themer).observe(root, { attributes: true, attributeFilter: ["data-theme"] }); themer();
 
 /* ---------- A question before anything is removed ---------- */
 function ask(title, text, yes) {
