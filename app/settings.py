@@ -7,7 +7,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent
 HOME = APP.parent
 DATA = Path(os.environ.get("MURMUR_DATA") or HOME / "data")      # never committed, see .gitignore
-DEFAULTS = {"library": "", "engine_dir": "", "voice": "", "format": "mp3", "keep": False, "say_as": {}}
+DEFAULTS = {"library": "", "engine_dir": "", "voice": "", "format": "mp3", "keep": False, "say_as": {}, "device": "auto"}
 LOCK = threading.RLock()
 
 

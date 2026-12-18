@@ -211,10 +211,38 @@ for (const input of document.querySelectorAll("[data-import]")) input.onchange =
     tell("Opening the voice file"); await post("import", file.slice()); starting = false; await refreshState(); location.hash = "#/speak";
   } catch (e) { tell(e.message, true); }
 };
-$("voices").onchange = async e => {
-  if (e.target.value === "+") { starting = true; return drawVoice(); }
-  await post(`voices/${e.target.value}/select`).catch(err => hint(err.message, true)); at = 0; await refreshState(); firstLine();
+/* ---------- Choosing a voice: a small menu in the app's own style ---------- */
+const hue = name => TINTS[Object.keys(TINTS)[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 5]];
+const face = (el, name) => { const [a, b, c] = hue(name); el.textContent = [...name.trim()][0]?.toUpperCase() || "?"; el.style.background = `radial-gradient(circle at 30% 25%, ${c}, ${b} 55%, ${a})`; };
+async function choose(id) {
+  $("voiceMenu").hidePopover();
+  if (id === "+") { starting = true; return drawVoice(); }
+  if (id === S.voice) return;
+  await post(`voices/${id}/select`).catch(err => hint(err.message, true)); at = 0; await refreshState(); firstLine();
+}
+function drawPick() {
+  const v = voice(), menu = $("voiceMenu");
+  face($("pick").querySelector(".face"), v.name); $("pick").querySelector(".who").textContent = v.name;
+  if (menu.matches(":popover-open")) return;                 // don't rebuild under the pointer
+  menu.replaceChildren(...S.voices.map(x => {
+    const b = document.createElement("button"), f = document.createElement("span"), t = document.createElement("span"), n = document.createElement("small");
+    b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", x.id === S.voice); b.onclick = () => choose(x.id);
+    f.className = "face small"; face(f, x.name); t.textContent = x.name; n.textContent = x.trained ? "Trained" : x.seconds ? `${clock(x.seconds)} recorded` : "New";
+    t.append(n); b.append(f, t); b.insertAdjacentHTML("beforeend", CHECK); return b;
+  }), Object.assign(document.createElement("hr"), {}), (() => { const b = document.createElement("button"); b.setAttribute("role", "menuitem"); b.className = "add"; b.innerHTML = '<span class="face small plus" aria-hidden="true">+</span><span>New voice</span>'; b.onclick = () => choose("+"); return b; })());
+}
+$("voiceMenu").addEventListener("beforetoggle", e => {
+  if (e.newState !== "open") return $("pick").setAttribute("aria-expanded", "false");
+  const r = $("pick").getBoundingClientRect(); Object.assign($("voiceMenu").style, { left: r.left + "px", top: r.bottom + 8 + "px", minWidth: Math.max(240, r.width) + "px" });
+  $("pick").setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => ($("voiceMenu").querySelector("[aria-checked=true]") || $("voiceMenu").querySelector("button"))?.focus());
+});
+$("voiceMenu").onkeydown = e => {
+  const items = [...$("voiceMenu").querySelectorAll("button")], i = items.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (d) { e.preventDefault(); items[(i + d + items.length) % items.length].focus(); }
+  if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
 };
+addEventListener("scroll", () => $("voiceMenu").matches(":popover-open") && $("voiceMenu").hidePopover(), { passive: true });
 function firstLine() { const open = IDS.findIndex(id => !has(id)); showLine(open < 0 ? 0 : open); idle(); }
 
 let wasReady = false;
@@ -225,11 +253,13 @@ async function drawVoice() {
   for (const el of $("voice").children) if (!el.classList.contains("listen")) el.hidden = el === box ? !first : first;
   if (first) {
     closeMicIfOpen(); wasReady = false; orb.wish = "natural"; $("places").hidden = !!S.library.path;
+    const more = S.voices.length > 0;                        // the first voice is usually their own: ask for their name
+    $("beginTitle").textContent = more ? "Add another voice" : "Make a copy of your voice"; $("nameLabel").textContent = more ? "Whose voice is this?" : "What's your name?"; $("name").placeholder = more ? "Their name" : "Your name";
     if (!$("places").querySelector("label")) places($("places").querySelector(".cards"), "place");
     if (S.problem) hint(S.problem, true); else if (!$("hint").classList.contains("bad")) hint("A quiet room and a microphone are all you need.");
     return;
   }
-  $("voices").replaceChildren(...S.voices.map(v => new Option(v.name, v.id, false, v.id === S.voice)), new Option("New voice", "+"));
+  drawPick();
   if (!wasReady) { wasReady = true; firstLine(); }
   drawLines(); drawUploads(); drawAmount(); drawTrain();
 }

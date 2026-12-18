@@ -92,7 +92,8 @@ def pick_folder(title):
 def state():
     out = {"app": "murmur-app", "voice": SETTINGS["voice"], "voices": [], "problem": "", "mp3": ffmpeg() is not None,
            "engine": {"state": ENGINE.state, "message": ENGINE.message, "installed": find_engine() is not None,
-                      "nvidia": has_nvidia(), "install": INSTALLER.state()},
+                      "nvidia": has_nvidia(), "install": INSTALLER.state(),
+                      "where": ENGINE.where, "device": SETTINGS["device"]},
            "settings": {k: SETTINGS[k] for k in ("format", "keep", "say_as")}}
     drive, place = library.drive_folder(), SETTINGS["library"]
     out["library"] = {"path": place, "drive": bool(place and library.in_drive(place) is not None),
@@ -264,6 +265,11 @@ class Handler(BaseHTTPRequestHandler):
             change = {}
             if data.get("format") in ("mp3", "wav"):
                 change["format"] = data["format"]
+            if data.get("device") in ("auto", "cpu") and data["device"] != SETTINGS["device"]:
+                SETTINGS.change(device=data["device"])
+                ENGINE.fallback = False
+                if ENGINE.model:
+                    ENGINE.use(ENGINE.model)                 # restart on the new choice
             if isinstance(data.get("keep"), bool):
                 change["keep"] = data["keep"]
             if isinstance(data.get("say_as"), dict):

@@ -53,7 +53,15 @@ function drawEngine() {
     return act.append(button("Stop", run("engine/stop")));
   }
   if (E.installed) {
-    note.textContent = { ready: "Installed and running on this PC.", starting: "Installed. Loading your voice now.", novoice: "Installed. It starts when you have a voice." }[E.state] || `Installed. ${E.message}`;
+    const on = E.where?.label ? ` on ${E.where.device === "cpu" ? "the processor" : E.where.label}` : "";
+    note.textContent = { ready: `Running${on}.`, starting: `${E.message === "Warming up" ? "Warming up" : "Loading your voice"}${on}.`, novoice: "Installed. It starts when you have a voice." }[E.state] || `Installed. ${E.message}`;
+    if (E.where?.fallback) note.textContent += " The graphics card ran out of memory, so Murmur switched to the processor. It's slower but works.";
+    if (E.nvidia) {                                          // processor or graphics card
+      const pair = document.createElement("div"); pair.className = "pair"; pair.setAttribute("role", "radiogroup"); pair.setAttribute("aria-label", "Run on");
+      pair.innerHTML = [["auto", "Graphics card"], ["cpu", "Processor"]].map(([v, t]) => `<label><input type="radio" name="device" value="${v}" ${E.device === v ? "checked" : ""}>${t}</label>`).join("");
+      pair.onchange = e => post("settings", { device: e.target.value }).then(refreshState).catch(err => { note.textContent = err.message; note.classList.add("bad"); });
+      note.before(pair);
+    } else note.textContent += " This PC has no NVIDIA graphics card, so it uses the processor. Speaking takes longer.";
     if (E.state === "error") act.append(button("Try again", run(`voices/${S.voice}/select`)));
     return;
   }

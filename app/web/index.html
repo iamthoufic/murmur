@@ -73,16 +73,16 @@
 
 <main class="view bento" id="voice" hidden>
   <form class="tile begin" id="begin" hidden>
-    <h2>Make a copy of your voice</h2>
+    <h2 id="beginTitle">Make a copy of your voice</h2>
     <p class="note">Read a few lines, train them on your own Google account, and Murmur can say anything as you.</p>
-    <label class="field"><span>Name this voice</span><input id="name" maxlength="40" autocomplete="off" required></label>
+    <label class="field"><span id="nameLabel">What's your name?</span><input id="name" maxlength="40" autocomplete="given-name" placeholder="Your name" required></label>
     <fieldset id="places"><legend>Keep recordings, voices and saved audio</legend><div class="cards"></div></fieldset>
     <label class="tick"><input type="checkbox" id="mine" required><i></i><span>This is my voice, or I have its owner's clear permission.</span></label>
     <div class="row"><button class="main">Start recording</button><label class="chip file"><input type="file" accept=".zip" data-import>Open a voice file</label></div>
   </form>
 
   <section class="tile read" id="read" aria-label="Read this line">
-    <div class="top"><label class="pick"><span class="sr">Voice</span><select id="voices"></select><svg width="14" height="14" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label><span class="label" id="where"></span></div>
+    <div class="top"><button class="pick" id="pick" popovertarget="voiceMenu" aria-haspopup="true" aria-label="Choose a voice"><span class="face small" aria-hidden="true"></span><span class="who"></span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="menu" id="voiceMenu" popover role="menu" aria-label="Voices"></div><span class="label" id="where"></span></div>
     <p class="line" id="line"></p>
     <div class="go">
       <button class="icon flat" id="prev" aria-label="Previous line" title="Previous line"><svg width="18" height="18" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>

@@ -2,6 +2,7 @@
 import array
 import collections
 import ctypes
+import functools
 import hashlib
 import io
 import json
@@ -63,6 +64,39 @@ def find_engine():
 
 def has_nvidia():
     return bool(shutil.which("nvidia-smi"))
+
+
+def graphics_card():
+    """Name and memory (GB) of the NVIDIA card, or None."""
+    if not has_nvidia():
+        return None
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10, creationflags=HIDE).stdout.strip().splitlines()[0]
+        name, memory = out.rsplit(",", 1)
+        return name.strip(), round(float(memory) / 1024, 1)
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+def plan(choice):
+    """Where to run and how. GTX 10 and 16 cards make broken audio in half precision; newer cards are faster with it."""
+    card = graphics_card()
+    if choice == "cpu" or not card:
+        return {"device": "cpu", "half": False, "label": "Processor"}
+    name, memory = card
+    return {"device": "cuda", "half": "GTX" not in name.upper() and memory >= 6, "label": f"{name}, {memory:g} GB"}
+
+
+@functools.lru_cache(maxsize=1)
+def cores():
+    """Physical cores: the speed sweet spot for PyTorch on a processor."""
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum"],
+                             capture_output=True, text=True, timeout=15, creationflags=HIDE).stdout.strip()
+        return max(1, int(out))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return max(1, (os.cpu_count() or 2) // 2)
 
 
 def ffmpeg():
@@ -259,6 +293,8 @@ class Engine:
         self.log = collections.deque(maxlen=300)               # kept in memory only
         self.proc = self.job = self.model = None
         self.references = {}
+        self.where = {}                                         # what the engine runs on right now
+        self.fallback = False                                   # the graphics card ran out of memory: use the processor
         self.lock, self.switch, self.turn = threading.Lock(), threading.RLock(), 0
 
     def fail(self, turn, state, message):
@@ -277,6 +313,8 @@ class Engine:
                 self.state, self.message = "novoice", "Make your voice first."
                 return
             self.state, self.message = "starting", "Loading your voice"
+            if not self.fallback:
+                self.where = {}
             threading.Thread(target=self.start, args=(self.turn, model), daemon=True).start()
 
     def start(self, turn, model):
@@ -298,9 +336,10 @@ class Engine:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
         pre = "GPT_SoVITS/pretrained_models"
-        # Full precision: GTX 16-series cards produce broken audio in half precision.
+        how = plan("cpu" if self.fallback else os.environ.get("MURMUR_DEVICE") or SETTINGS["device"])
+        self.where = {**how, "fallback": self.fallback}
         config = {"version": "v2", "custom": {
-            "device": os.environ.get("MURMUR_DEVICE") or ("cuda" if has_nvidia() else "cpu"), "is_half": False, "version": "v2",
+            "device": how["device"], "is_half": how["half"], "version": "v2",
             "bert_base_path": f"{pre}/chinese-roberta-wwm-ext-large", "cnhuhbert_base_path": f"{pre}/chinese-hubert-base",
             "t2s_weights_path": (model / "gpt.ckpt").as_posix(), "vits_weights_path": (model / "sovits.pth").as_posix()}}
         path = DATA / "engine_config.yaml"
@@ -308,6 +347,11 @@ class Engine:
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
         env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONNOUSERSITE="1",
                    PATH=f"{folder / 'runtime'};{folder};{env.get('PATH', '')}")
+        if how["device"] == "cpu":                              # one thread per physical core is fastest
+            n = str(cores())
+            env.update(OMP_NUM_THREADS=n, MKL_NUM_THREADS=n)
+        else:
+            env.update(PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")      # less wasted memory on small cards
         with self.switch:
             if turn != self.turn:
                 return
@@ -329,11 +373,20 @@ class Engine:
             except OSError:
                 time.sleep(1)
                 continue
+            self.message = "Warming up"
+            self.url = url
+            try:                                                # the first sentence is slow: say one now, not when they press Generate
+                self.tts("Hello.", "natural", 1, 0.8, 1)
+            except (EngineError, OSError):
+                pass
             with self.switch:
                 if turn == self.turn:
-                    self.url, self.state, self.message = url, "ready", "Ready"
-                    print("[murmur] Ready")
+                    self.state, self.message = "ready", "Ready"
+                    print(f"[murmur] Ready on {self.where['label']}")
             proc.wait()
+        if turn == self.turn and how["device"] == "cuda" and "out of memory" in " ".join(self.log).lower():
+            self.fallback = True                                # try again on the processor rather than not at all
+            return self.use(model)
         self.fail(turn, "error", "The voice engine stopped. Last message: " + self.last_error())
 
     def read_log(self, proc):
@@ -355,6 +408,16 @@ class Engine:
     def speak(self, text, delivery, speed, variation, seed):
         if self.state != "ready":
             raise EngineError(self.message)
+        try:
+            return self.tts(text, delivery, speed, variation, seed)
+        except EngineError as e:
+            if self.where.get("device") == "cuda" and "out of memory" in str(e):
+                self.fallback = True                         # the card is too small for this: move to the processor
+                self.use(self.model)
+                raise EngineError("The graphics card ran out of memory, so Murmur is moving to the processor. Try again in a minute.")
+            raise
+
+    def tts(self, text, delivery, speed, variation, seed):
         if delivery not in self.references:
             delivery = "natural"
         body = json.dumps({
