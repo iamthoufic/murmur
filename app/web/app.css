@@ -240,27 +240,30 @@ fieldset { border: 0; padding: 0; width: 100%; min-width: 0; } .cards { display:
 .segs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .segs i { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--soft) 25%, transparent); } .segs i:nth-child(-n+4) { background: var(--accent); } .segs i:nth-child(5) { background: linear-gradient(90deg, var(--accent) 55%, color-mix(in srgb, var(--soft) 25%, transparent) 55%); }
 .squiggle { flex: 1; height: 34px; display: flex; align-items: center; justify-content: space-between; } .squiggle i { width: 3px; height: var(--h); min-height: 4px; border-radius: 2px; background: var(--accent); opacity: .9; }
 .me { grid-column: span 2; grid-row: span 2; flex-direction: column !important; justify-content: space-between; gap: 22px !important; }
-.me > div { display: grid; gap: 10px; } .me h2 { font: 400 calc(30px * var(--scale))/1.1 var(--show); letter-spacing: -.03em; } .me p:not(.label) { font-size: 16px !important; line-height: 1.6 !important; color: color-mix(in srgb, var(--text) 70%, var(--soft)); }
+.me > div { display: grid; gap: 12px; } .me .label { font: 600 12px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; }
+.me h2 { font: 600 calc(38px * var(--scale))/1.05 var(--show); letter-spacing: -.035em; } .me p:not(.label) { font-size: 17px !important; line-height: 1.6 !important; max-width: 34ch; color: var(--soft); } .me p em { font-style: normal; color: var(--text); }
 .avatar { width: 112px; height: 112px; border-radius: 34px; corner-shape: squircle; object-fit: cover; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 12px 30px rgb(0 0 0 / .25); }
 @supports (corner-shape: squircle) { .avatar { border-radius: 40%; } }
 a.tile { color: inherit; text-decoration: none; position: relative; transition: background-color .25s; } a.tile:hover { background: color-mix(in srgb, var(--raised) 70%, var(--tile)); } a.tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.social { grid-column: span 1; gap: 4px !important; padding: 20px 22px !important; justify-content: flex-end; min-height: 150px; }
+.social { grid-column: span 1; gap: 2px !important; padding: 26px 22px 22px !important; align-items: center; text-align: center; justify-content: center; min-height: 196px; }
+.social .badge { width: 72px; height: 72px; border-radius: 22px; margin: auto 0 14px; } .social .badge svg { width: 34px; height: 34px; } .social .sub { margin-bottom: auto; }
 .badge { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; margin-bottom: auto; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06), 0 1px 2px rgb(0 0 0 / .08); } .badge svg { width: 24px; height: 24px; fill: currentColor; stroke: none; }
-.social b, .coffee b, .claude b { font-weight: 550; font-size: 16px; } .sub { font-size: 14px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
+.social b, .coffee b, .claude b { font-weight: 550; font-size: 16px; } .social b { font-size: 17px; font-weight: 600; }
+.yours h2 { font-weight: 600; } .yours .note { font-size: 16px; line-height: 1.65; } .sub { font-size: 14px; line-height: 1.5; color: var(--soft); overflow-wrap: anywhere; }
 .ext { position: absolute; top: 18px; right: 18px; width: 16px; height: 16px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: translate .25s, stroke .25s; } a.tile:hover .ext { translate: 2px -2px; stroke: var(--text); }
 .coffee, .claude { grid-column: span 2; flex-direction: row !important; align-items: center; gap: 16px !important; padding: 20px 52px 20px 22px !important; } .coffee .badge, .claude .badge { margin: 0; flex: none; } .coffee > div, .claude > div { display: grid; gap: 3px; }
 /* marks sit quietly in the theme; hovering a tile reveals the brand's real colours */
 .badge { --badge: var(--bg); background: var(--badge); color: var(--text); box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgb(255 255 255 / .05); transition: background-color .3s, color .3s, box-shadow .3s; }
 .badge .fill { fill: currentColor; transition: fill .3s; } .badge .cut { fill: var(--badge); transition: fill .3s; }
 .s-github:hover .badge, .s-x:hover .badge { --badge: #0f1214; color: #fff; } [data-theme="dark"] :is(.s-github, .s-x):hover .badge { --badge: #fff; color: #0f1214; }
-.s-linkedin:hover .badge { --badge: #fff; } .s-linkedin:hover .fill { fill: #0a66c2; } .s-linkedin:hover .cut { fill: #fff; } .s-linkedin .badge svg { width: 26px; height: 26px; }
-.s-youtube:hover .badge { --badge: #fff; } .s-youtube:hover .fill { fill: #ff0033; } .s-youtube:hover .cut { fill: #fff; } .s-youtube .badge svg { width: 28px; height: 28px; }
+.s-linkedin:hover .badge { --badge: #fff; } .s-linkedin:hover .fill { fill: #0a66c2; } .s-linkedin:hover .cut { fill: #fff; } .s-linkedin .badge svg { width: 38px; height: 38px; }
+.s-youtube:hover .badge { --badge: #fff; } .s-youtube:hover .fill { fill: #ff0033; } .s-youtube:hover .cut { fill: #fff; } .s-youtube .badge svg { width: 42px; height: 42px; }
 .coffee:hover .badge { --badge: #ffdd00; color: #0d0c22; } .claude:hover .badge { --badge: #f4f0e8; color: #d97757; }
 a.tile:hover .badge { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08), 0 4px 14px rgb(0 0 0 / .18); }
 @media (hover: none) {      /* phones can't hover: show the real colours from the start */
   .s-github .badge, .s-x .badge { --badge: #0f1214; color: #fff; } [data-theme="dark"] :is(.s-github, .s-x) .badge { --badge: #fff; color: #0f1214; }
-  .s-linkedin .badge { --badge: #fff; } .s-linkedin .fill { fill: #0a66c2; } .s-linkedin .cut { fill: #fff; } .s-linkedin .badge svg { width: 26px; height: 26px; }
-  .s-youtube .badge { --badge: #fff; } .s-youtube .fill { fill: #ff0033; } .s-youtube .cut { fill: #fff; } .s-youtube .badge svg { width: 28px; height: 28px; }
+  .s-linkedin .badge { --badge: #fff; } .s-linkedin .fill { fill: #0a66c2; } .s-linkedin .cut { fill: #fff; } .s-linkedin .badge svg { width: 38px; height: 38px; }
+  .s-youtube .badge { --badge: #fff; } .s-youtube .fill { fill: #ff0033; } .s-youtube .cut { fill: #fff; } .s-youtube .badge svg { width: 42px; height: 42px; }
   .coffee .badge { --badge: #ffdd00; color: #0d0c22; } .claude .badge { --badge: #f4f0e8; color: #d97757; }
 }
 .credits { grid-column: span 6; padding: 22px 28px !important; } .credits .note { max-width: none; font-size: 15px; line-height: 1.6; font-weight: 450; color: color-mix(in srgb, var(--text) 72%, var(--soft)); } .credits b { font-weight: 600; color: var(--text); margin-right: 6px; }
@@ -273,7 +276,7 @@ dialog.bad .main { background: var(--danger); color: #fff; } dialog.bad h2 { col
   .settings { grid-template-columns: 1fr 1fr; gap: 10px; } .train { min-height: 200px; }
 }
 @media (max-width: 760px) {
-  .story, .me { flex-direction: column !important; align-items: flex-start !important; } .about .logo.big { width: 120px; height: 120px; } .social { min-height: 136px; padding: 18px !important; } .coffee, .claude { padding-right: 44px !important; } nav a { padding: 0 4px; font-size: 13.5px; }
+  .story, .me { flex-direction: column !important; align-items: flex-start !important; } .about .logo.big { width: 120px; height: 120px; } .social { min-height: 180px; padding: 22px 16px 18px !important; } .coffee, .claude { padding-right: 44px !important; } nav a { padding: 0 4px; font-size: 13.5px; }
   header { grid-template-columns: auto 1fr; height: auto; padding: 10px 0; } nav { grid-row: 2; grid-column: 1 / -1; } nav a { flex: 1; text-align: center; padding: 0 8px; } .settings { grid-template-columns: 1fr; } .settings .marks { grid-column: auto; flex-direction: column; align-items: stretch; gap: 20px; padding: 20px; } .show { display: grid; place-items: center; padding: 28px; }
   .cards { grid-template-columns: 1fr; } #lines { grid-template-columns: repeat(15, 1fr); } .read .go { flex-wrap: wrap; } .mood { order: -1; width: 100%; margin: 0 0 4px; } .read #rec { margin-left: auto; } #voice { grid-template-areas: "read" "lines" "orb" "own" "amount" "train"; grid-template-columns: 1fr; } .amount { height: 180px; }
 }
