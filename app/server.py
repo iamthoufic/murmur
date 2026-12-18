@@ -29,7 +29,7 @@ WEB = APP / "web"
 PORT = 4727              # if another program has it, the next free one is used
 MAX_CHARS = 600          # per request only: the page splits scripts of any length into pieces
 KINDS = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-         ".png": "image/png", ".ttf": "font/ttf"}
+         ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf"}
 PAGES = {"/" + p.relative_to(WEB).as_posix(): p for p in WEB.rglob("*") if p.suffix in KINDS}
 PAGES.update({"/": WEB / "index.html", "/favicon.ico": WEB / "icons" / "tab-coral.png"})
 POLICY = ("default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; "
@@ -135,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path in PAGES:
                 file = PAGES[path]
-                return self.reply(200, file.read_bytes(), KINDS[file.suffix], "max-age=86400" if file.suffix in (".png", ".ttf") else "no-cache")
+                return self.reply(200, file.read_bytes(), KINDS[file.suffix], "max-age=86400" if file.suffix in (".png", ".jpg", ".ttf") else "no-cache")
             if path == "/api/state":
                 return self.reply(200, state())
             if path == "/api/prompts":

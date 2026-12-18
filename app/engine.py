@@ -423,7 +423,8 @@ class Engine:
         body = json.dumps({
             "text": text, "text_lang": "en", "ref_audio_path": str(self.model / "refs" / f"{delivery}.wav"),
             "prompt_text": self.references[delivery], "prompt_lang": "en",
-            "top_k": 15, "top_p": 1, "temperature": variation, "speed_factor": speed, "seed": seed,
+            "top_k": round(4 + 14 * variation), "top_p": round(min(1.0, 0.7 + 0.3 * variation), 2),      # Steady narrows every choice, Expressive widens them
+            "temperature": variation, "repetition_penalty": 1.35, "speed_factor": speed, "seed": seed,
             "text_split_method": "cut0", "batch_size": 1, "media_type": "wav", "streaming_mode": False}).encode()
         request = urllib.request.Request(self.url + "/tts", body, {"Content-Type": "application/json"})
         with self.lock:                                  # one at a time: most graphics cards are small
