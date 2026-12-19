@@ -353,7 +353,7 @@ class Engine:
             n = str(cores())
             env.update(OMP_NUM_THREADS=n, MKL_NUM_THREADS=n)
         else:
-            env.update(PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")      # less wasted memory on small cards
+            env.update(PYTORCH_CUDA_ALLOC_CONF="max_split_size_mb:128")      # less wasted memory on small cards; the engine's PyTorch 2.0 has no expandable_segments
         with self.switch:
             if turn != self.turn:
                 return
