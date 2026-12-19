@@ -14,7 +14,12 @@ POLICY = ("default-src 'none'; script-src 'self'; worker-src 'self'; style-src '
 BAR = """
 .preview-bar { margin: 10px auto 0; width: fit-content; max-width: calc(100% - 20px); padding: 8px 16px; border-radius: 999px; background: var(--tile); color: var(--soft); font-size: 13.5px; text-align: center; box-shadow: var(--edge); }
 .preview-bar a { color: var(--text); font-weight: 600; text-underline-offset: 3px; margin-left: 6px; }
-@media (min-width: 1001px) and (max-height: 699px) { .preview-bar { margin-top: 6px; padding: 5px 14px; font-size: 12.5px; } header { margin-top: 2px; } }
+/* the notice takes ~44 px from the top, so the script box gives it up, never Delivery or the dials */
+@media (min-width: 1001px) { .bento > .delivery, .bento > .dial, #voice > .lines { min-height: max-content; } .bento { grid-template-rows: minmax(150px, 1fr) auto minmax(150px, 190px); } #voice { grid-template-rows: minmax(190px, 1fr) auto minmax(160px, 226px); } }
+.brand-row { display: flex; align-items: center; justify-self: start; min-width: 0; }
+.preview-tag { display: none; margin-left: 12px; align-self: center; padding: 4px 10px; border-radius: 999px; background: var(--tile); box-shadow: var(--edge); color: var(--soft); font: 600 12px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.preview-tag:hover { color: var(--text); }
+@media (min-width: 1001px) and (max-height: 719px) { .preview-bar { display: none; } .preview-tag { display: inline-block; } }      /* short windows: no room for the notice above the page */
 """
 
 shutil.rmtree(SITE, ignore_errors=True)

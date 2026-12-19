@@ -34,5 +34,10 @@
     bar.className = "preview-bar";
     bar.innerHTML = "You're looking at a preview of Murmur. Nothing here records, trains or speaks. <a href=\"https://github.com/iamthoufic/murmur\" target=\"_blank\" rel=\"noopener\">Get Murmur for your PC</a>";
     document.body.prepend(bar);
+    const tag = document.createElement("a");
+    tag.className = "preview-tag"; tag.textContent = "Preview"; tag.title = "A preview of Murmur. Nothing here records, trains or speaks.";
+    tag.href = "https://github.com/iamthoufic/murmur"; tag.target = "_blank"; tag.rel = "noopener";
+    const brand = document.querySelector(".brand"), row = document.createElement("div");      // keep the header's three columns intact
+    row.className = "brand-row"; brand.before(row); row.append(brand, tag);
   });
 })();
