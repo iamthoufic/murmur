@@ -69,6 +69,10 @@ async function refreshState() {
   const soon = ["starting", "offline"].includes(S.engine.state) || S.engine.install.phase || S.voices.some(v => v.training && !v.training.done);
   clearTimeout(timer); timer = setTimeout(refreshState, soon ? 1500 : 4000);
 }
-addEventListener("hashchange", go);
+addEventListener("hashchange", go); addEventListener("popstate", go);
+document.querySelector(".brand").onclick = e => {           // the logo goes home: a clean address that shows Speak, without reloading
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); if (location.hash) history.pushState(null, "", location.pathname + location.search); go();
+};
 startOrb(); accent(); refresh(); go();
 refreshState().then(() => { if (view() === "speak") $("text").focus({ focusVisible: false }); });
