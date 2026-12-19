@@ -14,3 +14,7 @@ __pycache__/
 *.zip
 *.7z
 .claude/
+
+# the built online preview
+demo/murmur-preview/
+.vercel/
