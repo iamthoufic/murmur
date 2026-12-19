@@ -74,8 +74,10 @@ function drawEngine() {
     if (E.state === "error") act.append(button("Try again", run(`voices/${S.voice}/select`)));
     return;
   }
-  note.textContent = I.error || `Download the voice engine so Murmur can speak on this PC. ${gb(I.size)} to download${I.have ? `, ${gb(I.have)} already here` : ""}, ${gb(I.unpacked)} once unpacked. It goes in ${I.folder}, with ${gb(I.free)} free.` + (E.nvidia ? "" : " This PC has no NVIDIA graphics card, so speaking will be slow.");
-  note.classList.toggle("bad", !!I.error);
+  const short = !I.error && I.free < I.need;      // space only comes up when there isn't enough of it
+  note.textContent = I.error || (short ? `There isn't enough space here. The engine needs ${gb(I.need)} free while it installs. Choose another folder, or free up some space.`
+    : `Download the voice engine so Murmur can speak on this PC. It's a one-time ${gb(I.size)} download${I.have ? ` (${gb(I.have)} done)` : ""} and takes about ${Math.round(I.unpacked / 1e9)} GB once installed.` + (E.nvidia ? "" : " This PC has no NVIDIA graphics card, so speaking will be slower."));
+  note.classList.toggle("bad", !!I.error || short);
   act.append(button(I.have ? "Continue download" : "Install", run("engine/install"), true), button("Change folder", run("engine/folder")));
 }
 function drawSettings() {
