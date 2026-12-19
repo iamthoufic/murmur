@@ -190,7 +190,7 @@ function drawTrain() {
 
 /* ---------- First voice ---------- */
 function places(box, name) {                                 // the choice of folder, used here and nowhere else
-  const L = S.library, all = [["pc", "This PC", L.pc_path, true], ["drive", "Google Drive", L.drive_path || "Install Google Drive for desktop to use this", !!L.drive_path], ["pick", "Another folder", "You choose", true]];
+  const L = S.library, all = [["pc", "This PC", "On this computer", true], ["drive", "Google Drive", L.drive_path ? "Synced to your Google account" : "Install Google Drive for desktop to use this", !!L.drive_path], ["pick", "Another folder", "You choose", true]];
   box.innerHTML = all.map(([k], i) => `<label><input type="radio" name="${name}" value="${k}" ${i ? "" : "checked"}><b></b><span></span></label>`).join("");
   all.forEach(([, title, text, ok], i) => { const l = box.children[i]; l.querySelector("b").textContent = title; l.querySelector("span").textContent = l.title = text; l.querySelector("input").disabled = !ok; });
 }

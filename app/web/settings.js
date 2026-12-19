@@ -75,14 +75,14 @@ function drawEngine() {
     return;
   }
   const short = !I.error && I.free < I.need;      // space only comes up when there isn't enough of it
-  note.textContent = I.error || (short ? `There isn't enough space here. The engine needs ${gb(I.need)} free while it installs. Choose another folder, or free up some space.`
-    : `Download the voice engine so Murmur can speak on this PC. It's a one-time ${gb(I.size)} download${I.have ? ` (${gb(I.have)} done)` : ""} and takes about ${Math.round(I.unpacked / 1e9)} GB once installed.` + (E.nvidia ? "" : " This PC has no NVIDIA graphics card, so speaking will be slower."));
+  note.textContent = I.error || (short ? `There isn't enough space here. The voice engine needs about ${Math.round(I.need / 1e9)} GB. Choose another folder, or free up some space.`
+    : `Download the voice engine so Murmur can speak. It takes about ${Math.round(I.unpacked / 1e9)} GB of space on this device.` + (E.nvidia ? "" : " This PC has no NVIDIA graphics card, so speaking will be slower."));
   note.classList.toggle("bad", !!I.error || short);
   act.append(button(I.have ? "Continue download" : "Install", run("engine/install"), true), button("Change folder", run("engine/folder")));
 }
 function drawSettings() {
   const L = S.library;
-  $("path").classList.toggle("bad", !!S.problem); $("path").textContent = S.problem || (L.path ? `${L.drive ? "In your Google Drive" : "On this PC"}: ${L.path}` : "Not chosen yet.");
+  $("path").classList.toggle("bad", !!S.problem); $("path").textContent = S.problem || (L.path ? (L.drive ? "In your Google Drive." : L.path === L.pc_path ? "On this PC." : "In a folder you chose.") : "Not chosen yet.");
   const here = L.path === L.pc_path ? "pc" : L.path === L.drive_path ? "drive" : "";
   $("storage").replaceChildren(...[here !== "pc" && button("This PC", () => moveTo("pc", "this PC")), L.drive_path && here !== "drive" && button("Google Drive", () => moveTo("drive", "Google Drive")),
     button("Another folder", () => moveTo("pick", "another folder")), L.path && button("Open folder", () => post("open", { what: "library" }).catch(e => tell("path", e)))].filter(Boolean));
@@ -119,7 +119,7 @@ function drawDanger() {
   set("slim", !E ? "Install the voice engine first." : !ours ? "Murmur didn't install this engine, so it leaves it alone." : !E.slim ? `Done. ${gb(E.lite?.freed || 0)} freed, and your voice sounds the same.`
     : !has ? `Frees about ${gb(E.slim)}. Train a voice first, so Murmur can check it still speaks afterwards.`
     : `Deletes about ${gb(E.slim)} that only training uses. Your voice sounds exactly the same. Undoing it means downloading the engine again.`, E && ours && E.slim && has);
-  set("remove", !E ? "The engine isn't installed." : !ours ? `Murmur didn't install the engine in ${E.path}, so it won't delete it.`
+  set("remove", !E ? "The engine isn't installed." : !ours ? "Murmur didn't install this engine, so it won't delete it."
     : `Deletes the engine (${gb(E.bytes)}). Your voices and recordings stay. To speak again, download it again (5.7 GB).`, E && ours);
   const parts = [E && ours && `the engine (${gb(E.bytes)})`, sizes.models && `trained voices (${gb(sizes.models)})`, sizes.audio_files && `${sizes.audio_files} saved audio file${sizes.audio_files === 1 ? "" : "s"} (${gb(sizes.audio)})`].filter(Boolean);
   set("reset", parts.length ? `Deletes ${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}. Keeps your recordings, so you can train again.` : "Nothing to delete yet.", parts.length > 0);
@@ -133,7 +133,7 @@ $("slim").onclick = () => twice(
   ["Free up engine space?", `Murmur deletes about ${gb(sizes.engine.slim)} of engine files that only training uses: speech recognition and vocal separation models, and training-only base models. Training happens on Colab, so this PC doesn't need them.`, "Continue"],
   ["Delete these files?", "First Murmur sets them aside and has your voice say a word. Only if that works are they deleted; if not, everything is put back. To get them back later, you'd download the engine again (5.7 GB).", `Free up ${gb(sizes.engine.slim)}`], "slim");
 $("removeEngine").onclick = () => twice(
-  ["Remove the voice engine?", `This deletes ${gb(sizes.engine.bytes)} from ${sizes.engine.path}. Your voices, recordings and saved audio stay.`, "Continue"],
+  ["Remove the voice engine?", `This deletes the voice engine (${gb(sizes.engine.bytes)}). Your voices, recordings and saved audio stay.`, "Continue"],
   ["Delete the engine for good?", "Murmur can't speak until you download the engine again, a 5.7 GB download.", "Remove engine"], "remove");
 $("reset").onclick = () => twice(
   ["Start over?", `${$("resetNote").textContent} Your settings stay too.`, "Continue"],

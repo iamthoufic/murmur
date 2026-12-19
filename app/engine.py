@@ -144,8 +144,7 @@ class Installer:
             return
         s = self.state()
         if s["free"] < s["need"]:
-            raise EngineError(f"There isn't enough space in {s['folder']}. It needs {s['need'] / 1e9:.1f} GB free while installing "
-                              f"and has {s['free'] / 1e9:.1f} GB. Choose another folder.")
+            raise EngineError(f"There isn't enough space here. The voice engine needs about {round(s['need'] / 1e9)} GB. Choose another folder, or free up some space.")
         self.error, self.phase = "", "downloading"
         self.cancel.clear()
         self.thread = threading.Thread(target=self.run, daemon=True)
