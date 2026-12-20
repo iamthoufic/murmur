@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -317,6 +318,7 @@ class Engine:
         self.state, self.message, self.url = "novoice", "", ""
         self.log = collections.deque(maxlen=300)               # kept in memory only
         self.proc = self.job = self.model = None
+        self.key = ""
         self.references = {}
         self.where = {}                                         # what the engine runs on right now
         self.fallback = False                                   # the graphics card ran out of memory: use the processor
@@ -387,9 +389,13 @@ class Engine:
                 return
             print(f"[murmur] Engine: {folder}")
             self.log.clear()
-            guard = [] if SYSTEM == "windows" else [str(Path(__file__).with_name("engine_guard.py"))]     # ends it with Murmur
+            self.key = secrets.token_urlsafe(32)                # only Murmur may talk to the engine (engine_guard.py)
+            env["MURMUR_ENGINE_KEY"] = self.key
+            if SYSTEM != "windows":
+                env["MURMUR_LIFELINE"] = "1"
+            guard = str(Path(__file__).with_name("engine_guard.py"))
             proc = self.proc = subprocess.Popen(
-                [str(python_of(folder)), *guard, "api_v2.py", "-a", "127.0.0.1", "-p", str(port), "-c", str(path)],
+                [str(python_of(folder)), guard, "api_v2.py", "-a", "127.0.0.1", "-p", str(port), "-c", str(path)],
                 cwd=folder, env=env, stdin=subprocess.DEVNULL if SYSTEM == "windows" else subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=HIDE)
             self.job = die_with_me(proc)
@@ -400,7 +406,7 @@ class Engine:
                 self.stop()
                 return self.fail(turn, "error", "The engine ignored your voice and loaded a generic one, so it was stopped.")
             try:
-                urllib.request.urlopen(url + "/openapi.json", timeout=3).read()
+                urllib.request.urlopen(urllib.request.Request(url + "/openapi.json", headers={"X-Murmur-Key": self.key}), timeout=3).read()
             except OSError:
                 time.sleep(1)
                 continue
@@ -435,7 +441,7 @@ class Engine:
         proc = self.proc
         if not proc or proc.poll() is not None:
             return
-        if proc.stdin:                                  # macOS and Linux: closing its lifeline ends it at once (engine_guard.py)
+        if proc.stdin:                                  # closing its lifeline ends it at once (engine_guard.py)
             try:
                 proc.stdin.close()
             except OSError:
@@ -469,7 +475,7 @@ class Engine:
             "top_k": round(4 + 14 * variation), "top_p": round(min(1.0, 0.7 + 0.3 * variation), 2),      # Steady narrows every choice, Expressive widens them
             "temperature": variation, "repetition_penalty": 1.35, "speed_factor": speed, "seed": seed,
             "text_split_method": "cut0", "batch_size": 1, "media_type": "wav", "streaming_mode": False}).encode()
-        request = urllib.request.Request(self.url + "/tts", body, {"Content-Type": "application/json"})
+        request = urllib.request.Request(self.url + "/tts", body, {"Content-Type": "application/json", "X-Murmur-Key": self.key})
         with self.lock:                                  # one at a time: most graphics cards are small
             self.log.clear()                             # so an error below belongs to this text
             try:

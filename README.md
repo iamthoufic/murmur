@@ -86,7 +86,17 @@ Murmur only deletes an engine it installed itself.
 
 ## Use it responsibly
 
-Only copy a voice that is yours, or that you have clear permission to use. Open voice files only from people you trust, because a trained voice can contain code that runs when it loads.
+Only copy a voice that is yours, or that you have clear permission to use.
+
+Trained voices are PyTorch files, and those can carry code. Before a voice file is used, Murmur reads it without running it and refuses it if it holds anything other than voice data. Still, open voice files only from people you trust.
+
+## Security
+
+- Murmur's page and its voice engine only listen to this computer (127.0.0.1). The page refuses requests from other websites, and the engine needs a random key that Murmur makes each time it starts, so a web page can't use either.
+- Everything Murmur downloads is checked: the Windows engine package and, on macOS and Linux, micromamba and the base models against fixed fingerprints, and GPT-SoVITS at a fixed commit.
+- Murmur has no accounts and sends nothing anywhere. Cloud storage works through each app's own synced folder.
+
+Found a problem? Please report it privately through GitHub's **Security → Report a vulnerability** on this repository.
 
 ## Inside
 

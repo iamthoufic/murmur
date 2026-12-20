@@ -110,7 +110,11 @@ def state():
            "clean": CLEANER.state(),
            "settings": {k: SETTINGS[k] for k in ("format", "keep", "say_as")}}
     drive, place = library.drive_folder(), SETTINGS["library"]
-    cloud = clouds.which(place, SETTINGS["cloud"]) if place else ""
+    cloud = SETTINGS["cloud"] if place else ""
+    if place and not cloud and time.monotonic() - SEEN.get("named", -60) > 60:     # a library chosen before cloud names existed
+        SEEN["named"] = time.monotonic()
+        if cloud := clouds.which(place):
+            SETTINGS.change(cloud=cloud)
     out["library"] = {"path": place, "drive": bool(place and library.in_drive(place) is not None),
                       "drive_path": str(drive / "Murmur") if drive else "", "pc_path": str(library.pc_folder()),
                       "cloud": cloud, "cloud_name": clouds.name_of(cloud), "clouds": cloud_list()}

@@ -11,7 +11,9 @@ see clouds.py), which then syncs it to their own account.
 Trained voices are unpacked to data/voices/<id>/<job>/, so speaking never depends on the cloud.
 """
 import json
+import io
 import os
+import pickle
 import re
 import shutil
 import subprocess
@@ -293,6 +295,43 @@ def model(voice):
     return None
 
 
+# A trained voice is two PyTorch files, and PyTorch files are pickles, which can run code when loaded.
+# Genuine voices only ever name these; a file that names anything else is refused before the engine sees it.
+SAFE = {("collections", "OrderedDict"), ("torch._utils", "_rebuild_tensor_v2"), ("utils", "HParams"),
+        *(("torch", f"{k}Storage") for k in ("Half", "Float", "BFloat16", "Double", "Long", "Int", "Short", "Char", "Byte", "Bool"))}
+
+
+class Inspector(pickle.Unpickler):
+    """Reads a pickle without running it: every name it asks for must be in SAFE, and is replaced by a harmless stand-in."""
+
+    class Thing(dict):
+        def __init__(self, *a, **k):
+            pass
+
+        def __setstate__(self, state):
+            pass
+
+    def find_class(self, module, name):
+        if (module, name) not in SAFE:
+            raise LibraryError(f"That voice file contains code ({module}.{name}), so it wasn't opened.")
+        return self.Thing if name in ("OrderedDict", "HParams") else (lambda *a, **k: None)
+
+    def persistent_load(self, pid):
+        return None
+
+
+def check_weights(path):
+    """A PyTorch file in the zip format with one data.pkl that names only what voices are made of."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            pickles = [n for n in z.namelist() if n.endswith(".pkl")]
+            if len(pickles) != 1 or not pickles[0].endswith("/data.pkl"):
+                raise LibraryError("That voice file isn't in the expected format, so it wasn't opened.")
+            Inspector(io.BytesIO(z.read(pickles[0]))).load()
+    except (zipfile.BadZipFile, pickle.UnpicklingError, EOFError, ValueError, TypeError, AttributeError, IndexError, KeyError) as e:
+        raise LibraryError("That voice file isn't in the expected format, so it wasn't opened.") from e
+
+
 def unpack(bundle, target):
     """Unpack a trained voice. Only the files a voice is made of are taken, under names chosen here."""
     part = target.with_name(target.name + ".part")
@@ -315,6 +354,7 @@ def unpack(bundle, target):
             for name in ("sovits.pth", "gpt.ckpt"):
                 with z.open(name) as src, open(part / name, "wb") as dst:
                     shutil.copyfileobj(src, dst, 1 << 20)               # also checks the file isn't damaged
+                check_weights(part / name)
         write_json(part / "voice.json", {"name": str(about["name"])[:40], "refs": refs})
     except (KeyError, ValueError, TypeError, AttributeError, zipfile.BadZipFile) as e:
         shutil.rmtree(part, ignore_errors=True)

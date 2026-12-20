@@ -11,25 +11,35 @@ release (20240821v2) into one folder it owns:
 Only what speaking English needs is installed: no training, web interface or Asian-language extras.
 Removing the folder removes everything. Run directly to test:  python source_engine.py <folder>
 """
+import hashlib
 import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
-import tarfile
 import threading
 import time
 import urllib.request
 import zipfile
 from pathlib import Path
 
-RELEASE = "20240821v2"
-CODE = f"https://github.com/RVC-Boss/GPT-SoVITS/archive/refs/tags/{RELEASE}.zip"
+# Everything downloaded here is pinned: a fixed version, checked against the fingerprint it should have.
+RELEASE, COMMIT = "20240821v2", "a7e38f93f1ad8d263093ca26ce0dea3fb7080ea2"            # the commit that tag names
+CODE = f"https://github.com/RVC-Boss/GPT-SoVITS/archive/{COMMIT}.zip"
 MODELS = "https://huggingface.co/lj1995/GPT-SoVITS/resolve/main/"
-BASE_MODELS = ["chinese-hubert-base/config.json", "chinese-hubert-base/preprocessor_config.json", "chinese-hubert-base/pytorch_model.bin",
-               "chinese-roberta-wwm-ext-large/config.json", "chinese-roberta-wwm-ext-large/tokenizer.json",
-               "chinese-roberta-wwm-ext-large/pytorch_model.bin"]
+BASE_MODELS = {                       # the same files as in the official Windows package, which match Hugging Face's own records
+    "chinese-hubert-base/config.json": "c3e5060a1277e0f078cc6be9da4528a605dba6ece93018981fe2c820e5c7b103",
+    "chinese-hubert-base/preprocessor_config.json": "dcd684124d06722947939d41ea6ae58dbf10968c60a11a29f23ddc602c64a29b",
+    "chinese-hubert-base/pytorch_model.bin": "24164f129c66499d1346e2aa55f183250c223161ec2770c0da3d3b08cf432d3c",
+    "chinese-roberta-wwm-ext-large/config.json": "3d57de2fd7e80d0e5c8ff194f0bbb6baa10df7e43fc262a0cc71298a78b0a3e5",
+    "chinese-roberta-wwm-ext-large/tokenizer.json": "173796956820ea27bd14f76bf28162607ff4254807e2948253eb5b46f5bb643b",
+    "chinese-roberta-wwm-ext-large/pytorch_model.bin": "e53a693acc59ace251d143d068096ae0d7b79e4b1b503fa84c9dcf576448c1d8"}
+MAMBA = "2.10.0-0"
+MAMBA_SHA = {"linux-64": "443d1d661dae658b6759b11202ab3f914678e4a0fff571d27c0d574182d1b520",
+             "linux-aarch64": "5a4b89f59e08f077d2110b791b803ee0984478e2768fe3274d9300ee6bff603d",
+             "osx-64": "7145a006d7885546b4e3fdfb5115eafa8a8a19b7e11f3d1fdb7ae3ac25bae2dc",
+             "osx-arm64": "ac64879196cd2dac613001da3ca6692d50a2ae1610abea22de054de24dae6476"}
 
 # What speaking English needs from GPT-SoVITS's requirements, pinned to the versions in the official Windows package where it matters
 # LangSegment: PyPI only keeps 0.2.0, whose __init__ names two functions it lacks; build() fixes that line.
@@ -124,11 +134,21 @@ class Build:
         return {**base, "MAMBA_ROOT_PREFIX": str(cache / "mamba"), "PIP_CACHE_DIR": str(cache / "pip"),
                 "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PYTHONNOUSERSITE": "1", "NLTK_DATA": str(self.work / "nltk_data")}
 
-    def fetch(self, url, to, name, share=1.0, start=0.0):
+    @staticmethod
+    def sha256(path):
+        digest = hashlib.sha256()
+        with open(path, "rb") as f:
+            while block := f.read(1 << 22):
+                digest.update(block)
+        return digest.hexdigest()
+
+    def fetch(self, url, to, name, share=1.0, start=0.0, sha=None):
+        """Download with resume; with `sha`, a file that doesn't match is deleted and the install stops."""
         if self.cancel.is_set():
             raise Stopped
-        if to.exists():                                  # arrived before it was stopped
+        if to.exists() and (not sha or self.sha256(to) == sha):      # arrived before it was stopped
             return self.step(name, start + share)
+        to.unlink(missing_ok=True)
         to.parent.mkdir(parents=True, exist_ok=True)
         part = to.with_name(to.name + ".part")
         for attempt in range(5):
@@ -147,6 +167,9 @@ class Build:
                             have += len(block)
                             if total:
                                 self.step(name, start + share * have / total)
+                if sha and self.sha256(part) != sha:
+                    part.unlink()
+                    raise RuntimeError(f"A download didn't match what it should be, so it was deleted: {url.rsplit('/', 1)[-1]}. Press Install to try again.")
                 os.replace(part, to)
                 return
             except Stopped:
@@ -171,13 +194,11 @@ class Build:
         kind = flavour(self.nvidia)
         # 1. micromamba: one small program that makes a private Python
         self.step("preparing")
-        tarball = self.work / "cache" / "micromamba.tar.bz2"
-        self.fetch(f"https://micro.mamba.pm/api/micromamba/{micromamba_platform()}/latest", tarball, "preparing")
-        with tarfile.open(tarball) as t:
-            member = t.getmember("bin/micromamba")
-            member.name = "micromamba"
-            t.extract(member, self.work, filter="data") if hasattr(tarfile, "data_filter") else t.extract(member, self.work)
+        where = micromamba_platform()
+        kept = self.work / "cache" / "micromamba"
+        self.fetch(f"https://github.com/mamba-org/micromamba-releases/releases/download/{MAMBA}/micromamba-{where}", kept, "preparing", sha=MAMBA_SHA[where])
         tool = self.work / "micromamba"
+        shutil.copyfile(kept, tool)
         tool.chmod(0o755)
         # 2. Python 3.10 and ffmpeg, both private to this folder
         self.run([tool, "create", "-y", "-p", self.work / "env", "-c", "conda-forge", "--override-channels",
@@ -218,9 +239,9 @@ class Build:
                   "from TTS_infer_pack.TTS import TTS, TTS_Config; import fastapi, uvicorn, soundfile; print('ok')"], "checking", expect=1)
         # 6. the two base models speaking uses, and the English word lists
         pre = self.work / "GPT_SoVITS" / "pretrained_models"
-        for i, name in enumerate(BASE_MODELS):
+        for i, (name, sha) in enumerate(BASE_MODELS.items()):
             kept = self.work / "cache" / "models" / name
-            self.fetch(MODELS + name, kept, "models", share=1 / len(BASE_MODELS), start=i / len(BASE_MODELS))
+            self.fetch(MODELS + name, kept, "models", share=1 / len(BASE_MODELS), start=i / len(BASE_MODELS), sha=sha)
             (pre / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(kept, pre / name)
         self.run([py, "-c", f"import nltk; [nltk.download(p, download_dir={str(self.work / 'nltk_data')!r}, quiet=True) for p in {NLTK!r}]"],
