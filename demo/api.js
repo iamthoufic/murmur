@@ -3,15 +3,20 @@
 // browser, so nothing is recorded, saved, uploaded or sent anywhere, and the
 // buttons that would do real work explain that this is only a preview.
 (() => {
-  const NOT_HERE = "This is only a preview of Murmur, so nothing here records, saves or speaks. Get Murmur for your PC to make your own voice.";
+  const NOT_HERE = "This is only a preview of Murmur, so nothing here records, saves or speaks. Get Murmur for your computer to make your own voice.";
+  const ua = navigator.userAgent, OS_ID = /Win/.test(ua) ? "windows" : /Mac/.test(ua) ? "mac" : "linux";      // the visitor's own system, read in their browser only
+  const APPS = { drive: ["Google Drive", "wm"], icloud: ["iCloud Drive", "wm"], onedrive: ["OneDrive", "wml"], dropbox: ["Dropbox", "wml"], proton: ["Proton Drive", "wm"],
+    idrive: ["IDrive", "wm"], box: ["Box", "wm"], mega: ["MEGA", "wml"], pcloud: ["pCloud", "wml"], nextcloud: ["Nextcloud", "wml"] };
+  const SIZE = { windows: [5744891255, 10900000000, 16644891255], mac: [3e9, 3e9, 4.8e9], linux: [7e9, 7e9, 11.2e9] }[OS_ID];
   const S = {
     app: "murmur-app", voice: "", voices: [], problem: "", mp3: true,
-    engine: { state: "novoice", message: "", installed: false, nvidia: true, where: {}, device: "auto",
-              install: { phase: "", fraction: 0, error: "", folder: "C:\\Murmur\\engine", size: 5744891255,
-                         unpacked: 10900000000, have: 0, free: 120e9, need: 16644891255 } },
+    system: { id: OS_ID, name: { windows: "Windows", mac: "macOS", linux: "Linux" }[OS_ID] },
+    engine: { state: "novoice", message: "", installed: false, nvidia: OS_ID !== "mac", where: {}, device: "auto",
+              install: { phase: "", fraction: 0, error: "", folder: "", size: SIZE[0], unpacked: SIZE[1], have: 0, free: 120e9, need: SIZE[2], system: OS_ID } },
     clean: { phase: "", error: "", done: "" },
     settings: { format: "mp3", keep: false, say_as: {} },
-    library: { path: "", drive: false, drive_path: "", pc_path: "C:\\Users\\you\\Murmur Library" },
+    library: { path: "", drive: false, drive_path: "", pc_path: "", cloud: "", cloud_name: "",
+               clouds: Object.entries(APPS).map(([id, [name, on]]) => ({ id, name, found: false, app: on.includes(OS_ID[0]), colab: id === "drive" })) },
   };
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   let prompts;
@@ -32,7 +37,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     const bar = document.createElement("p");
     bar.className = "preview-bar";
-    bar.innerHTML = "You're looking at a preview of Murmur. Nothing here records, trains or speaks. <a href=\"https://github.com/iamthoufic/murmur\" target=\"_blank\" rel=\"noopener\">Get Murmur for your PC</a>";
+    bar.innerHTML = `You're looking at a preview of Murmur. Nothing here records, trains or speaks. <a href=\"https://github.com/iamthoufic/murmur#install-on-${OS_ID}\" target=\"_blank\" rel=\"noopener\">Get Murmur for ${S.system.name}</a>`;
     document.body.prepend(bar);
     const tag = document.createElement("a");
     tag.className = "preview-tag"; tag.textContent = "Preview"; tag.title = "A preview of Murmur. Nothing here records, trains or speaks.";

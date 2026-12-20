@@ -1,8 +1,10 @@
-"""The voice engine (GPT-SoVITS, MIT licence): download it once, then run it on this PC."""
+"""The voice engine (GPT-SoVITS, MIT licence): download it once, then run it on this computer.
+
+Windows gets the official ready-made package. macOS and Linux get the same release built into a private
+Python environment (see source_engine.py). Either way it is one folder that Murmur owns."""
 import array
 import collections
 import ctypes
-import functools
 import hashlib
 import io
 import json
@@ -18,6 +20,9 @@ import urllib.request
 import wave
 from pathlib import Path
 
+import platforms
+import source_engine
+from platforms import HIDE, SYSTEM, cores
 from settings import DATA, HOME, SETTINGS, read_json
 
 PACKAGE = os.environ.get("MURMUR_PACKAGE_URL") or \
@@ -25,7 +30,6 @@ PACKAGE = os.environ.get("MURMUR_PACKAGE_URL") or \
 SIZE = int(os.environ.get("MURMUR_PACKAGE_SIZE") or 5744891255)
 SHA256 = os.environ.get("MURMUR_PACKAGE_SHA256") or "9d9ba79de6aca0cf28a3635ccb1dbbb08b6aef362c4352e32fad99bb49e3000a"
 UNPACKED, ENTRIES = 10.9e9, 54953
-HIDE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 class EngineError(Exception):
@@ -36,15 +40,20 @@ def engine_home():
     return Path(SETTINGS["engine_dir"]) if SETTINGS["engine_dir"] else HOME / "engine"
 
 
+def python_of(p):
+    """The engine's own Python: bundled in the Windows package, or the private environment elsewhere."""
+    return p / "runtime" / "python.exe" if SYSTEM == "windows" else source_engine.python_of(p)
+
+
 def is_engine(p):
-    return (p / "api_v2.py").exists() and (p / "runtime" / "python.exe").exists()
+    return (p / "api_v2.py").exists() and python_of(p).exists()
 
 
 FOUND = {"path": None, "looked": 0.0}
 
 
 def find_engine():
-    """An unpacked GPT-SoVITS Windows package: ours, or one the user already had."""
+    """An installed GPT-SoVITS: ours, or (on Windows) a package the user already had."""
     if FOUND["path"] and is_engine(FOUND["path"]):
         return FOUND["path"]
     if time.monotonic() - FOUND["looked"] < 5 and FOUND["looked"]:     # the page asks often
@@ -52,7 +61,8 @@ def find_engine():
     FOUND["path"], FOUND["looked"] = None, time.monotonic()
     places = [Path(os.environ["GPT_SOVITS_DIR"])] if os.environ.get("GPT_SOVITS_DIR") else []
     tests = os.environ.get("MURMUR_DATA")                              # tests must not find the real one
-    for base in [engine_home()] if tests else [engine_home(), HOME, *(Path(f"{d}:/") for d in "CDEFG")]:
+    others = [HOME, *(Path(f"{d}:/") for d in "CDEFG")] if SYSTEM == "windows" else []
+    for base in [engine_home()] if tests else [engine_home(), *others]:
         try:
             found = sorted(base.glob("GPT-SoVITS*"), reverse=True)
             places += [q for p in found if p.is_dir() for q in (p, *p.glob("GPT-SoVITS*"))]
@@ -63,7 +73,7 @@ def find_engine():
 
 
 def has_nvidia():
-    return bool(shutil.which("nvidia-smi"))
+    return SYSTEM != "mac" and bool(shutil.which("nvidia-smi"))
 
 
 def graphics_card():
@@ -88,20 +98,9 @@ def plan(choice):
     return {"device": "cuda", "half": "GTX" not in name.upper() and memory >= 6, "label": f"{name}, {memory:g} GB"}
 
 
-@functools.lru_cache(maxsize=1)
-def cores():
-    """Physical cores: the speed sweet spot for PyTorch on a processor."""
-    try:
-        out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum"],
-                             capture_output=True, text=True, timeout=15, creationflags=HIDE).stdout.strip()
-        return max(1, int(out))
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return max(1, (os.cpu_count() or 2) // 2)
-
-
 def ffmpeg():
     folder = find_engine()
-    own = folder / "ffmpeg.exe" if folder else None
+    own = (folder / "ffmpeg.exe" if SYSTEM == "windows" else folder / "env" / "bin" / "ffmpeg") if folder else None
     return str(own) if own and own.exists() else shutil.which("ffmpeg")
 
 
@@ -120,7 +119,7 @@ class Installer:
     """Downloads the engine only when the user presses the button. Stopping keeps what has arrived."""
 
     def __init__(self, installed):
-        self.installed, self.thread = installed, None
+        self.installed, self.thread, self.build = installed, None, None
         self.phase, self.fraction, self.error, self.cancel = "", 0.0, "", threading.Event()
 
     def archive(self):
@@ -136,8 +135,12 @@ class Installer:
             free = shutil.disk_usage(spot).free
         except OSError:
             free = 0
+        if SYSTEM != "windows":                                         # built from source: downloads about its own size
+            size = int(source_engine.size_of(has_nvidia()))
+            return {"phase": self.phase, "fraction": round(self.fraction, 4), "error": self.error, "folder": str(engine_home()),
+                    "size": size, "unpacked": size, "have": 0, "free": free, "need": int(size * 1.6), "system": SYSTEM}
         return {"phase": self.phase, "fraction": round(self.fraction, 4), "error": self.error, "folder": str(engine_home()),
-                "size": SIZE, "unpacked": int(UNPACKED), "have": have, "free": free, "need": int(SIZE - have + UNPACKED + 3e8)}
+                "size": SIZE, "unpacked": int(UNPACKED), "have": have, "free": free, "need": int(SIZE - have + UNPACKED + 3e8), "system": SYSTEM}
 
     def start(self):
         if self.thread and self.thread.is_alive():
@@ -145,28 +148,49 @@ class Installer:
         s = self.state()
         if s["free"] < s["need"]:
             raise EngineError(f"There isn't enough space here. The voice engine needs about {round(s['need'] / 1e9)} GB. Choose another folder, or free up some space.")
-        self.error, self.phase = "", "downloading"
+        self.error, self.phase = "", "downloading" if SYSTEM == "windows" else "preparing"
         self.cancel.clear()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
     def stop(self):
         self.cancel.set()
+        if self.build:
+            self.build.stop()
 
     def run(self):
         try:
             engine_home().mkdir(parents=True, exist_ok=True)
-            self.download()
-            self.check()
-            self.unpack()
+            if SYSTEM == "windows":
+                self.download()
+                self.check()
+                self.unpack()
+            else:
+                self.from_source()
             FOUND["looked"] = 0.0
             self.installed()
-        except InterruptedError:
+        except (InterruptedError, source_engine.Stopped):
             pass
         except (EngineError, OSError) as e:
-            self.error = str(e)
+            self.error = str(e) if isinstance(e, EngineError) or SYSTEM == "windows" else \
+                "The install stopped because the connection dropped or the disk filled up. Press Install to try again; what has arrived is kept."
             print(f"[murmur] Install: {e}")
         self.phase = ""
+
+    def from_source(self):
+        """macOS and Linux: the same GPT-SoVITS release, built into a private Python in the engine folder."""
+        def report(phase, fraction):
+            self.phase, self.fraction = phase, fraction
+        self.build = source_engine.Build(engine_home() / f"GPT-SoVITS-{source_engine.RELEASE}", has_nvidia(), report)
+        try:
+            self.build.go()
+        except source_engine.Stopped:
+            raise
+        except RuntimeError as e:                                       # a step failed: keep the last thing it said
+            last = [line for line in str(e).splitlines() if line.strip()][-1:] or ["no output"]
+            raise EngineError(f"The install couldn't finish. Press Install to try again. Last message: {last[0][:240]}") from e
+        finally:
+            self.build = None
 
     def download(self):
         part, tries = self.archive(), 0
@@ -261,7 +285,7 @@ class Installer:
 # ---------- Run ----------
 
 def die_with_me(proc):
-    """Windows: make sure the engine closes (and frees the GPU) if this window is closed."""
+    """Windows: make sure the engine closes (and frees the GPU) if this window is closed. Elsewhere engine_guard.py does it."""
     if os.name != "nt":
         return None
     from ctypes import wintypes
@@ -346,8 +370,13 @@ class Engine:
         path = DATA / "engine_config.yaml"
         path.write_text(json.dumps(config), encoding="utf-8")      # JSON is valid YAML
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+        own = [folder / "runtime", folder] if SYSTEM == "windows" else [folder / "env" / "bin"]
         env.update(PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1", PYTHONNOUSERSITE="1",
-                   PATH=f"{folder / 'runtime'};{folder};{env.get('PATH', '')}")
+                   PATH=os.pathsep.join([*map(str, own), env.get("PATH", "")]))
+        if SYSTEM != "windows":
+            env.update(NLTK_DATA=str(folder / "nltk_data"))
+        if SYSTEM == "mac":
+            env.update(PYTORCH_ENABLE_MPS_FALLBACK="1")
         if how["device"] == "cpu":                              # one thread per physical core is fastest
             n = str(cores())
             env.update(OMP_NUM_THREADS=n, MKL_NUM_THREADS=n)
@@ -358,16 +387,17 @@ class Engine:
                 return
             print(f"[murmur] Engine: {folder}")
             self.log.clear()
+            guard = [] if SYSTEM == "windows" else [str(Path(__file__).with_name("engine_guard.py"))]     # ends it with Murmur
             proc = self.proc = subprocess.Popen(
-                [str(folder / "runtime" / "python.exe"), "api_v2.py", "-a", "127.0.0.1", "-p", str(port), "-c", str(path)],
-                cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace")
+                [str(python_of(folder)), *guard, "api_v2.py", "-a", "127.0.0.1", "-p", str(port), "-c", str(path)],
+                cwd=folder, env=env, stdin=subprocess.DEVNULL if SYSTEM == "windows" else subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=HIDE)
             self.job = die_with_me(proc)
         threading.Thread(target=self.read_log, args=(proc,), daemon=True).start()
         url = f"http://127.0.0.1:{port}"
         while proc.poll() is None:
             if any("fall back to default" in line for line in list(self.log)):
-                proc.terminate()
+                self.stop()
                 return self.fail(turn, "error", "The engine ignored your voice and loaded a generic one, so it was stopped.")
             try:
                 urllib.request.urlopen(url + "/openapi.json", timeout=3).read()
@@ -402,9 +432,21 @@ class Engine:
         return (errors or [default or (lines or ["no output"])[-1]])[-1][:300]
 
     def stop(self):
-        if self.proc and self.proc.poll() is None:
-            self.proc.terminate()
-            self.proc.wait(10)
+        proc = self.proc
+        if not proc or proc.poll() is not None:
+            return
+        if proc.stdin:                                  # macOS and Linux: closing its lifeline ends it at once (engine_guard.py)
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+        else:
+            proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:               # it ignored the request: make sure the graphics card is freed
+            proc.kill()
+            proc.wait(10)
 
     def speak(self, text, delivery, speed, variation, seed):
         if self.state != "ready":

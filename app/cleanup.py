@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import library
+import platforms
 from engine import FOUND, EngineError, engine_home, find_engine
 from settings import DATA, read_json, write_json
 
@@ -102,6 +103,8 @@ class Cleaner:
         folder = find_engine()
         if not owned(folder):
             raise EngineError("Murmur only changes an engine it installed itself.")
+        if platforms.SYSTEM != "windows":
+            raise EngineError(f"There's nothing to free: on {platforms.name()}, Murmur only installs what speaking uses.")
         model = self.engine.model
         if model is None:
             raise EngineError("Train or open a voice first, so Murmur can check the engine still speaks afterwards.")
@@ -182,7 +185,7 @@ class Cleaner:
                 break
             except OSError:
                 if wait == 9:
-                    raise EngineError("Windows is still using the engine. Close Murmur, open it again, then try once more.")
+                    raise EngineError("The engine is still in use. Close Murmur, open it again, then try once more.")
                 time.sleep(1)
         shutil.rmtree(gone, ignore_errors=True)
         if gone.exists():

@@ -20,7 +20,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+import clouds
 import library
+import platforms
 from engine import Engine, EngineError, Installer, ffmpeg, find_engine, has_nvidia, to_mp3
 from cleanup import Cleaner
 from library import LibraryError
@@ -82,13 +84,22 @@ def clean(text):
 
 
 def pick_folder(title):
-    """The normal Windows folder window, in its own process because it needs a main thread."""
-    code = ("import sys, tkinter as t; from tkinter import filedialog as f; r = t.Tk(); r.withdraw(); r.attributes('-topmost', True); "
-            "sys.stdout.reconfigure(encoding='utf-8'); print(f.askdirectory(parent=r, title=sys.argv[1]))")
-    done = subprocess.run([sys.executable, "-I", "-c", code, title], capture_output=True, text=True, encoding="utf-8")
-    if done.returncode:
-        raise LibraryError("The folder window couldn't open.")
-    return done.stdout.strip()
+    """The system's own folder window. Empty when the user cancels."""
+    path = platforms.pick_folder(title)
+    if path is None:
+        raise LibraryError("The folder window couldn't open." + (" Install zenity (for example: sudo apt install zenity), then try again."
+                                                                 if platforms.SYSTEM == "linux" else ""))
+    return path
+
+
+SEEN = {"at": 0.0, "clouds": [], "system": platforms.details()}
+
+
+def cloud_list():
+    """Which cloud apps are on this computer. Looked up at most every 10 seconds: the page asks often."""
+    if time.monotonic() - SEEN["at"] > 10:
+        SEEN["clouds"], SEEN["at"] = [{k: c[k] for k in ("id", "name", "found", "app", "colab")} for c in clouds.found()], time.monotonic()
+    return SEEN["clouds"]
 
 
 def state():
@@ -99,8 +110,11 @@ def state():
            "clean": CLEANER.state(),
            "settings": {k: SETTINGS[k] for k in ("format", "keep", "say_as")}}
     drive, place = library.drive_folder(), SETTINGS["library"]
+    cloud = clouds.which(place, SETTINGS["cloud"]) if place else ""
     out["library"] = {"path": place, "drive": bool(place and library.in_drive(place) is not None),
-                      "drive_path": str(drive / "Murmur") if drive else "", "pc_path": str(library.pc_folder())}
+                      "drive_path": str(drive / "Murmur") if drive else "", "pc_path": str(library.pc_folder()),
+                      "cloud": cloud, "cloud_name": clouds.name_of(cloud), "clouds": cloud_list()}
+    out["system"] = SEEN["system"]
     if place:
         try:
             out["voices"] = library.voices()
@@ -201,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(400, {"error": "That request isn't valid."})
         except OSError as e:
             self.close_connection = True
-            self.reply(500, {"error": f"Windows couldn't do that: {e.strerror or e}"})
+            self.reply(500, {"error": f"{platforms.name()} couldn't do that: {e.strerror or e}"})
 
     def files(self, parts, query):
         if len(parts) == 4 and parts[0] == "voices" and parts[2] == "clips":
@@ -251,18 +265,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def act(self, parts, data):
         if parts == ["library"]:
-            if data["where"] == "drive":
-                drive = library.drive_folder()
-                if not drive:
-                    raise LibraryError("Google Drive for desktop isn't running on this PC.")
-                path = drive / "Murmur"
-            elif data["where"] == "pc":
+            where, cloud = str(data.get("where", "")), ""
+            if where == "pc":
                 path = library.pc_folder()
-            else:
+            elif where in clouds.IDS:
+                name, spot = clouds.name_of(where), clouds.folder(where)
+                if spot:
+                    path, cloud = spot / "Murmur", where
+                else:                                    # installed somewhere unusual: let them point at its folder
+                    path = pick_folder(f"Where is your {name} folder? Murmur makes a Murmur folder inside it.")
+                    if not path:
+                        return {"cancelled": True}
+                    path, cloud = Path(path) / "Murmur", where
+            elif where == "pick":
                 path = pick_folder("Where should Murmur keep your voices and audio?")
                 if not path:
                     return {"cancelled": True}
-            library.move_to(path, bool(data.get("copy")))
+            else:
+                raise LibraryError("Choose where to keep your recordings.")
+            library.move_to(path, bool(data.get("copy")), cloud)
+            SEEN["at"] = 0.0
             load()
         elif parts == ["settings"]:
             change = {}
@@ -292,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
         elif parts == ["engine", "folder"]:
             if INSTALLER.phase:
                 raise EngineError("Stop the download first.")
-            if path := pick_folder("Where should the voice engine go? It needs about 17 GB while installing."):
+            if path := pick_folder(f"Where should the voice engine go? It needs about {round(INSTALLER.state()['need'] / 1e9)} GB while installing."):
                 path = Path(path)
                 SETTINGS.change(engine_dir=str(path / "Murmur engine" if path.name != "Murmur engine" else path))
         elif parts == ["open"]:
@@ -302,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
                 path = Path(library.training(data["voice"])["folder"])
             else:
                 path = library.root()
-            os.startfile(path)
+            platforms.open_folder(path)
         elif parts == ["voices"]:
             if data.get("mine") is not True:
                 raise LibraryError("Confirm that this is your own voice, or that you have its owner's permission.")

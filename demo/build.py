@@ -20,6 +20,8 @@ BAR = """
 .preview-tag { display: none; margin-left: 12px; align-self: center; padding: 4px 10px; border-radius: 999px; background: var(--tile); box-shadow: var(--edge); color: var(--soft); font: 600 12px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
 .preview-tag:hover { color: var(--text); }
 @media (min-width: 1001px) and (max-height: 719px) { .preview-bar { display: none; } .preview-tag { display: inline-block; } }      /* short windows: no room for the notice above the page */
+@media (min-width: 701px) and (max-height: 820px) { .begin:has(#cloudList:not([hidden])) h2 + .note { display: none; } .begin:has(#cloudList:not([hidden])) { gap: 16px; } }      /* the notice takes room: keep the cloud choice in view */
+@media (min-width: 701px) and (max-height: 720px) { .begin:has(#cloudList:not([hidden])) { gap: 10px; } .begin:has(#cloudList:not([hidden])) #places .cards label { padding-block: 9px; } }
 """
 
 shutil.rmtree(SITE, ignore_errors=True)

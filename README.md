@@ -1,21 +1,47 @@
 # Murmur
 
-Make a copy of your own voice and have it read anything, on your own PC.
+Make a copy of your own voice and have it read anything, on your own computer.
 
 ![Reading lines in Murmur](docs/my-voice.png)
 
-Everything stays with you. Murmur has no accounts, no servers and no tracking. You record on your PC, train on your own Google account, and speak on your PC again.
+Everything stays with you. Murmur has no accounts, no servers and no tracking. You record on your computer, train on your own Google account, and speak on your computer again.
 
 ## Start
 
-You need Windows 10 or 11, [Python](https://www.python.org/downloads/) 3.9 or newer, a microphone and about 17 GB of free space. An NVIDIA graphics card makes speaking faster.
+Murmur runs on Windows, macOS and Linux. You need [Python](https://www.python.org/downloads/) 3.9 or newer, a microphone and some free space for the voice engine. An NVIDIA graphics card makes speaking faster (Windows and Linux).
+
+### Install on Windows
+
+Windows 10 or 11, about 17 GB free while installing (11 GB after).
 
 1. Download this project and unpack it.
 2. Open `Start Murmur.bat`. Murmur opens in your browser.
-3. **My voice:** name your voice, choose where to keep it, and read the lines. Twelve are enough to start, all sixty sound better. You can also add recordings you already have.
-4. **Train my voice:** Murmur prepares everything and opens Google Colab. Press **Runtime → Run all** once and allow Google Drive. When it finishes, the voice appears in Murmur by itself.
-5. **Settings → Voice engine → Install:** downloads the engine that speaks (5.7 GB, once).
-6. **Speak:** type or paste a script and press Generate.
+3. **Settings → Voice engine → Install** downloads the official ready-made GPT-SoVITS package (5.7 GB, once).
+
+### Install on Mac
+
+macOS 12 or newer, Apple Silicon or Intel, about 5 GB free while installing (3 GB after).
+
+1. Download this project and unpack it.
+2. Double-click `Start Murmur.command`. The first time, macOS may ask you to allow it: open **System Settings → Privacy & Security** and choose **Open Anyway**. If Python is missing, macOS offers to install Apple's command line tools, which include it.
+3. **Settings → Voice engine → Install** builds the engine for your Mac. Macs speak on the processor: a sentence takes a few seconds.
+
+### Install on Linux
+
+Any recent 64-bit distribution (Ubuntu, Debian, Fedora, Arch and others), about 11 GB free while installing with an NVIDIA card (7 GB after), or 6 GB without (3 GB after).
+
+```sh
+cd murmur
+./start-murmur.sh
+```
+
+**Settings → Voice engine → Install** builds the engine in its own folder. It brings its own Python 3.10, PyTorch and ffmpeg, so nothing on your system is changed; removing the folder removes everything. For an NVIDIA card, install the card's driver first (`nvidia-smi` should work). Choosing folders uses `zenity` or `kdialog` if you have one, which most desktops do.
+
+### Then, on every system
+
+1. **My voice:** name your voice, choose where to keep it, and read the lines. Twelve are enough to start, all sixty sound better. You can also add recordings you already have.
+2. **Train my voice:** Murmur prepares everything and opens Google Colab. Press **Runtime → Run all** once. When it finishes, the voice appears in Murmur by itself.
+3. **Speak:** type or paste a script and press Generate.
 
 Murmur speaks English.
 
@@ -23,12 +49,14 @@ Murmur speaks English.
 
 | What | Where it is kept |
 |---|---|
-| Recordings, trained voices, saved audio | One folder you choose: on your PC, or in your own Google Drive |
+| Recordings, trained voices, saved audio | One folder you choose: on your computer, or in a cloud app's synced folder |
 | Training | Google Colab, signed in as you |
-| Speaking | Your PC |
+| Speaking | Your computer |
 | Settings and the engine | This project's `data` and `engine` folders, which git ignores |
 
-Google Drive works through [Google Drive for desktop](https://www.google.com/drive/download/), so Murmur never asks for your Google password or access to your account. Without it, Murmur shows you two files to add to Colab by hand, and picks up the finished voice from your Downloads folder.
+Murmur works with the folder each cloud app keeps on your computer: **Google Drive, iCloud Drive, OneDrive, Dropbox, Proton Drive, IDrive, Box, MEGA, pCloud and Nextcloud**. It finds the ones you have, puts a `Murmur` folder inside, and the app syncs it to your own account. Murmur never signs in to these services or asks for a password.
+
+Google Drive (with [Google Drive for desktop](https://www.google.com/drive/download/)) is the one Colab can open by itself, so training starts in one click. With any other choice, Murmur shows you two files to add to Colab by hand, and picks up the finished voice from your Downloads folder.
 
 Generated audio is only saved when you press Save, unless you turn on automatic saving in Settings.
 
@@ -50,7 +78,7 @@ Colab can't be started by another app, which is why you press Run all yourself. 
 
 Settings ends with a **Danger zone**. Every button there asks twice, and none of them deletes your recordings, so you can always train again.
 
-- **Free up engine space** deletes the parts of the engine only training uses (speech recognition, vocal separation and training-only models). Training happens on Colab, so your PC doesn't need them. Murmur first sets them aside and has your voice say a word; only if that works are they deleted, otherwise everything is put back. Getting them back means downloading the engine again.
+- **Free up engine space** deletes the parts of the engine only training uses (speech recognition, vocal separation and training-only models). Training happens on Colab, so your computer doesn't need them. Murmur first sets them aside and has your voice say a word; only if that works are they deleted, otherwise everything is put back. Getting them back means downloading the engine again. On macOS and Linux there's nothing to free: Murmur only installs what speaking uses.
 - **Remove the voice engine** deletes the engine. Install it again from Settings to speak.
 - **Start over** deletes the engine, every trained voice, the files made for training and your saved audio. Recordings, uploads and settings stay.
 
@@ -64,9 +92,12 @@ Only copy a voice that is yours, or that you have clear permission to use. Open 
 
 | File | What it does |
 |---|---|
-| `app/server.py` | Serves the page to this PC only |
+| `app/server.py` | Serves the page to this computer only |
 | `app/library.py` | Voices, recordings and training files |
 | `app/engine.py` | Installs and runs the voice engine |
+| `app/source_engine.py` | Builds the engine on macOS and Linux |
+| `app/platforms.py` | What differs between Windows, macOS and Linux |
+| `app/clouds.py` | Finds cloud apps' synced folders |
 | `app/cleanup.py` | The Danger zone: free space, remove the engine, start over |
 | `app/train.ipynb` | The Colab training |
 | `app/prompts.json` | The lines people read |

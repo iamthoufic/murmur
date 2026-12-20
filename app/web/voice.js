@@ -189,15 +189,27 @@ function drawTrain() {
 }
 
 /* ---------- First voice ---------- */
-function places(box, name) {                                 // the choice of folder, used here and nowhere else
-  const L = S.library, all = [["pc", "This PC", "On this computer", true], ["drive", "Google Drive", L.drive_path ? "Synced to your Google account" : "Install Google Drive for desktop to use this", !!L.drive_path], ["pick", "Another folder", "You choose", true]];
-  box.innerHTML = all.map(([k], i) => `<label><input type="radio" name="${name}" value="${k}" ${i ? "" : "checked"}><b></b><span></span></label>`).join("");
-  all.forEach(([, title, text, ok], i) => { const l = box.children[i]; l.querySelector("b").textContent = title; l.querySelector("span").textContent = l.title = text; l.querySelector("input").disabled = !ok; });
+function places(box) {                                       // the choice of folder: this computer, a cloud app's folder, or any folder
+  const L = S.library, sys = S.system?.id || "windows", clouds = L.clouds || [], found = clouds.filter(c => c.found);
+  const all = [["pc", "This computer", OS[sys] || "On this computer", sys], ["cloud", "Cloud storage", found.length ? `${found.length} found on this computer` : "Drive, iCloud, Dropbox and more", "cloud"],
+    ["pick", "Another folder", "You choose", "pick"]];
+  box.innerHTML = all.map(([k, , , icon], i) => `<label><input type="radio" name="place" value="${k}" ${i ? "" : "checked"}><span class="ic">${brand(icon)}</span><b></b><span></span></label>`).join("");
+  all.forEach(([, title, text], i) => { const l = box.children[i]; l.querySelector("b").textContent = title; l.querySelector("span:last-child").textContent = l.title = text; });
+  const list = $("cloudList"), order = [...found, ...clouds.filter(c => !c.found && c.app), ...clouds.filter(c => !c.app)];
+  list.innerHTML = `<div class="clouds" role="radiogroup" aria-label="Cloud storage">${order.map((c, i) => `<label class="${c.found ? "found" : ""}"><input type="radio" name="cloud" value="${c.id}" ${c.app ? "" : "disabled"} ${i ? "" : "checked"}>${brand(c.id, 18)}<span></span></label>`).join("")}</div><p class="note" aria-live="polite"></p>`;
+  order.forEach((c, i) => { const l = list.querySelector(".clouds").children[i]; l.querySelector("span").textContent = c.name;
+    l.title = c.found ? "Found on this computer" : c.app ? `Not found. Pick it to show Murmur where its folder is.` : `${c.name} has no app for ${OS[sys]}`; });
+  const say = () => { const c = clouds.find(x => x.id === list.querySelector("[name=cloud]:checked")?.value); if (!c) return;
+    list.querySelector(".note").textContent = (c.found ? "" : `Murmur asks where your ${c.name} folder is. `)
+      + (c.colab ? "Colab opens it by itself, so training starts in one click." : "Training works too: you pick the training file in Colab yourself."); };
+  const show = () => { list.hidden = box.querySelector("[name=place]:checked")?.value !== "cloud"; say(); };
+  box.onchange = show; list.onchange = say; show();
 }
+const chosenPlace = () => { const p = $("begin").querySelector("[name=place]:checked")?.value || "pc"; return p === "cloud" ? $("cloudList").querySelector("[name=cloud]:checked")?.value || "pc" : p; };
 $("begin").onsubmit = async e => {
   e.preventDefault(); const go = $("begin").querySelector("button.main"); go.disabled = true;
   try {
-    if (!S.library.path && (await post("library", { where: $("begin").querySelector("[name=place]:checked").value })).cancelled) return;
+    if (!S.library.path && (await post("library", { where: chosenPlace() })).cancelled) return;
     await post("voices", { name: $("name").value, mine: $("mine").checked });
     starting = false; $("begin").reset(); at = 0; await refreshState(); showLine(0); idle(); $("rec").focus({ focusVisible: false });
   } catch (err) { hint(err.message, true); }
@@ -207,7 +219,7 @@ for (const input of document.querySelectorAll("[data-import]")) input.onchange =
   const file = input.files[0]; input.value = ""; if (!file) return;
   const tell = view() === "voice" ? hint : t => $("path").textContent = t;
   try {
-    if (!S.library.path) { const pick = $("begin").querySelector("[name=place]:checked")?.value || "pc"; if ((await post("library", { where: pick })).cancelled) return; }
+    if (!S.library.path) { if ((await post("library", { where: chosenPlace() })).cancelled) return; }
     tell("Opening the voice file"); await post("import", file.slice()); starting = false; await refreshState(); location.hash = "#/speak";
   } catch (e) { tell(e.message, true); }
 };
@@ -255,7 +267,7 @@ async function drawVoice() {
     closeMicIfOpen(); wasReady = false; orb.wish = "natural"; $("places").hidden = !!S.library.path;
     const more = S.voices.length > 0;                        // the first voice is usually their own: ask for their name
     $("beginTitle").textContent = more ? "Add another voice" : "Make a copy of your voice"; $("nameLabel").textContent = more ? "Whose voice is this?" : "What's your name?"; $("name").placeholder = more ? "Their name" : "Your name";
-    if (!$("places").querySelector("label")) places($("places").querySelector(".cards"), "place");
+    if (!$("places").querySelector("label")) places($("places").querySelector(".cards"));
     if (S.problem) hint(S.problem, true); else if (!$("hint").classList.contains("bad")) hint("A quiet room and a microphone are all you need.");
     return;
   }

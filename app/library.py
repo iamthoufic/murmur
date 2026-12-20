@@ -6,14 +6,15 @@
     <library>/voices/<id>/training/<job>/       training.zip + notebook go out, progress.json + voice.zip come back
     <library>/audio/                            generated audio they saved
 
-The folder can sit on this PC or inside Google Drive for Desktop, which then syncs it to their own Drive.
+The folder can sit on this computer or inside a cloud app's synced folder (Google Drive, iCloud Drive, Dropbox and others,
+see clouds.py), which then syncs it to their own account.
 Trained voices are unpacked to data/voices/<id>/<job>/, so speaking never depends on the cloud.
 """
 import json
 import os
 import re
 import shutil
-import string
+import subprocess
 import threading
 import time
 import unicodedata
@@ -21,6 +22,8 @@ import wave
 import zipfile
 from pathlib import Path
 
+import clouds
+import platforms
 from settings import APP, DATA, HOME, LOCK, SETTINGS, read_json, write_json
 
 DELIVERIES = ("natural", "warm", "excited", "curious", "story")
@@ -39,24 +42,17 @@ class LibraryError(Exception):
 # ---------- Where the library is ----------
 
 def drive_folder():
-    """'My Drive' of Google Drive for Desktop, if it is installed and signed in."""
-    if "MURMUR_DRIVE" in os.environ:                                   # used by the tests
-        return Path(os.environ["MURMUR_DRIVE"]) if os.environ["MURMUR_DRIVE"] else None
-    places = [Path(f"{d}:/My Drive") for d in string.ascii_uppercase[2:]] + [Path.home() / "My Drive"]
-    for p in places:
-        try:
-            if p.is_dir():
-                return p
-        except OSError:
-            continue
-    return None
+    """'My Drive' of Google Drive for desktop, if it is installed and signed in."""
+    return clouds.folder("drive")
 
 
 def pc_folder():
-    """The user's home folder, or the app's own drive when the app isn't on the system drive."""
+    """The user's home folder, or the app's own drive when the app isn't on the system drive (Windows)."""
     if os.environ.get("MURMUR_PC"):
         return Path(os.environ["MURMUR_PC"])
-    return Path.home() / "Murmur Library" if HOME.drive == Path.home().drive else Path(HOME.anchor) / "Murmur Library"
+    if platforms.SYSTEM != "windows" or HOME.drive == Path.home().drive:
+        return Path.home() / "Murmur Library"
+    return Path(HOME.anchor) / "Murmur Library"
 
 
 def root():
@@ -64,7 +60,9 @@ def root():
         raise LibraryError("Choose where to keep your recordings first.")
     path = Path(SETTINGS["library"])
     if not path.is_dir():
-        raise LibraryError(f"Your library folder isn't available right now: {path}. If it is in Google Drive, open Google Drive first.")
+        app = clouds.name_of(clouds.which(path, SETTINGS["cloud"]))
+        raise LibraryError(f"Your library folder isn't available right now. Open {app} first, then try again." if app else
+                           "Your library folder isn't available right now. If it's on a drive you unplugged, plug it back in.")
     return path
 
 
@@ -77,7 +75,7 @@ def in_drive(path):
         return None
 
 
-def move_to(path, copy):
+def move_to(path, copy, cloud=""):
     path = Path(path)
     old = Path(SETTINGS["library"]) if SETTINGS["library"] else None
     (path / "voices").mkdir(parents=True, exist_ok=True)
@@ -96,7 +94,7 @@ def move_to(path, copy):
             else:
                 shutil.copyfile(src, part)
             os.replace(part, dst)
-    SETTINGS.change(library=str(path))
+    SETTINGS.change(library=str(path), cloud=clouds.which(path, cloud))
 
 
 # ---------- Voices ----------
@@ -217,12 +215,20 @@ def jobs(voice):
 
 
 def cloud_id(path):
-    """Google Drive for Desktop stores each file's Drive id next to it. None until the file has been uploaded."""
-    try:
-        with open(f"{path}:user.drive.id", encoding="utf-8") as f:
-            value = f.read().strip("\0 \n")
-    except (OSError, UnicodeDecodeError):
-        return None
+    """Google Drive for desktop stores each file's Drive id next to it. None until the file has been uploaded."""
+    value = ""
+    if platforms.SYSTEM == "windows":
+        try:
+            with open(f"{path}:user.drive.id", encoding="utf-8") as f:     # an NTFS stream
+                value = f.read()
+        except (OSError, UnicodeDecodeError):
+            return None
+    elif platforms.SYSTEM == "mac":
+        try:
+            value = subprocess.run(["xattr", "-p", "com.google.drivefs.item-id#S", str(path)], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    value = value.strip("\0 \n")
     return value if re.fullmatch(r"[\w-]{20,}", value) and not value.startswith("local") else None
 
 
@@ -265,7 +271,8 @@ def training(voice):
         progress = read_json(job / "progress.json", {}) or {}
         note = cloud_id(job / f"Train {voice}.ipynb") if info["drive"] else None
         synced = bool(note and cloud_id(job / "training.zip"))
-        return {"job": job.name, "drive": info["drive"], "synced": synced, "folder": str(job),
+        unsure = info["drive"] and not synced and platforms.SYSTEM != "windows" and time.time() - (job / "job.json").stat().st_mtime > 90
+        return {"job": job.name, "drive": info["drive"], "synced": synced or unsure, "find": unsure, "folder": str(job),
                 "colab": f"https://colab.research.google.com/drive/{note}" if synced else "https://colab.research.google.com/",
                 "step": progress.get("step", 0), "steps": progress.get("steps", 0), "label": str(progress.get("label", ""))[:200],
                 "failed": bool(progress.get("failed")), "done": (job / "voice.zip").exists()}
@@ -353,7 +360,7 @@ def voices():
 
 
 class Watcher(threading.Thread):
-    """Picks up finished voices: from the library (Drive syncs them in) or from Downloads (training without Drive)."""
+    """Picks up finished voices: from the library (Google Drive syncs them in) or from Downloads (every other way)."""
 
     def __init__(self, arrived):
         super().__init__(daemon=True)
@@ -373,7 +380,7 @@ class Watcher(threading.Thread):
             bundle = job / "voice.zip"
             if not bundle.exists():
                 name = f"murmur-{voice}-{job.name}.zip"
-                found = Path(os.environ.get("MURMUR_DOWNLOADS") or Path.home() / "Downloads") / name
+                found = platforms.downloads() / name
                 if not (found.exists() and zipfile.is_zipfile(found)):
                     return
                 part = bundle.with_name("voice.part")
