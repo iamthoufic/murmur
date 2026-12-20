@@ -165,7 +165,7 @@ async function twice(first, second, job) {
   try { await post("danger", { do: job }); await refreshState(); } catch (e) { $("dangerSays").textContent = e.message; $("dangerSays").classList.add("bad"); $("dangerSays").hidden = false; }
 }
 $("slim").onclick = () => twice(
-  ["Free up engine space?", `Murmur deletes about ${gb(sizes.engine.slim)} of engine files that only training uses: speech recognition and vocal separation models, and training-only base models. Training happens on Colab, so this PC doesn't need them.`, "Continue"],
+  ["Free up engine space?", `Murmur deletes about ${gb(sizes.engine.slim)} of engine files that only training uses: speech recognition and vocal separation models, and training-only base models. Training happens on Colab, so this computer doesn't need them.`, "Continue"],
   ["Delete these files?", `First Murmur sets them aside and has your voice say a word. Only if that works are they deleted; if not, everything is put back. To get them back later, you'd download the engine again (${gb(S.engine.install.size)}).`, `Free up ${gb(sizes.engine.slim)}`], "slim");
 $("removeEngine").onclick = () => twice(
   ["Remove the voice engine?", `This deletes the voice engine (${gb(sizes.engine.bytes)}). Your voices, recordings and saved audio stay.`, "Continue"],

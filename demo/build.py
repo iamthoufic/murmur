@@ -13,7 +13,13 @@ POLICY = ("default-src 'none'; script-src 'self'; worker-src 'self'; style-src '
           "media-src 'self' blob:; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 BAR = """
 .preview-bar { margin: 10px auto 0; width: fit-content; max-width: calc(100% - 20px); padding: 8px 16px; border-radius: 999px; background: var(--tile); color: var(--soft); font-size: 13.5px; text-align: center; box-shadow: var(--edge); }
-.preview-bar a { color: var(--text); font-weight: 600; text-underline-offset: 3px; margin-left: 6px; }
+.preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; padding: 6px 8px 6px 16px !important; }
+.preview-bar .get { display: inline-flex; align-items: center; gap: 4px; color: var(--soft); }
+.preview-bar .get a { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none; transition: background-color .2s; }
+.preview-bar .get a:hover { background: var(--raised); } .preview-bar .get a.mine { background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--line); }
+.preview-bar .brand-mark { width: 15px; height: 15px; }
+.preview-bar .get { white-space: nowrap; }
+@media (max-width: 480px) { .preview-bar { padding: 8px 10px !important; gap: 4px; } .preview-bar .get { gap: 0; font-size: 13px; } .preview-bar .get a { padding: 4px 7px; gap: 5px; } }
 /* the notice takes ~44 px from the top, so the script box gives it up, never Delivery or the dials */
 @media (min-width: 1001px) { .bento > .delivery, .bento > .dial, #voice > .lines { min-height: max-content; } .bento { grid-template-rows: minmax(150px, 1fr) auto minmax(150px, 190px); } #voice { grid-template-rows: minmax(190px, 1fr) auto minmax(160px, 226px); } }
 .brand-row { display: flex; align-items: center; justify-self: start; min-width: 0; }

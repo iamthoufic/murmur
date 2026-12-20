@@ -182,7 +182,7 @@ function drawTrain() {
     if (!t.synced) return say("Sending to your Google Drive", "Google Drive is uploading your recordings. This can take a few minutes on a slow connection.", [over], '<div class="steps wait" aria-hidden="true"><i></i><i></i><i></i></div>');
     return say("Press Run all in Colab", "Colab opens with everything filled in. Choose Runtime, then Run all, and allow Google Drive.", [["Open Colab", t.colab, true], over]);
   }
-  if (t?.done && v.trained !== t.job) return say("Bringing your voice to this PC", "This takes a moment.", [], '<div class="steps wait" aria-hidden="true"><i></i><i></i><i></i></div>');
+  if (t?.done && v.trained !== t.job) return say("Bringing your voice to this computer", "This takes a moment.", [], '<div class="steps wait" aria-hidden="true"><i></i><i></i><i></i></div>');
   if (v.trained) return say("Your voice is ready", "Added more recordings? Train again to use them.", [["Use it", "#/speak", true], ["Train again", begin]]);
   if (v.seconds < 45) return say("About a minute is enough", "Read at least the first 12 lines. The more you read, the closer it gets to you.");
   say("Ready to train", "Training is free on Google Colab, with your own Google account. You press Run all once, and it does the rest.", [["Train my voice", begin, true]]);
